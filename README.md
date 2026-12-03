@@ -1,45 +1,39 @@
-# Tiger Fitness — 24/7 AI Gym Reception & Booking Assistant
+# Tiger Fitness — Java Full-Stack AI Gym Reception, Beginner Training & Leads CRM
 
-A sleek, mobile-first **24/7 AI Gym Receptionist & Owner Leads Dashboard** built for **Tiger Fitness** (Owner: **Dhaman**) with HTML5, Tailwind CSS, and vanilla JavaScript. Fully compatible with **GitHub Pages** and zero-backend demos via `localStorage`.
-
----
-
-## Key Features
-
-- **High-Contrast Athletic Theme**
-  - Dark slate/charcoal surfaces with crisp white typography and energetic **neon lime** & **vibrant orange** accents.
-  - Mobile-first segmented tabs (`AI Reception`, `Owner Leads`, `Customize`) and responsive desktop split-screen layout.
-- **Bilingual AI Gym Receptionist (`EN` & `తెలుగు`)**
-  - Built-in **EN / తెలుగు language switcher** that translates greetings, quick-reply chips, FAQs, and booking prompts.
-  - Gym-specific quick actions:
-    - **Book a Free Trial**
-    - **Personal Training Intro**
-    - **Membership Plans & Pricing** (`Monthly ₹1,500`, `Quarterly ₹4,000`, `Half-Yearly ₹7,500`, `Annual ₹12,000`, plus Personal Training add-ons)
-    - **Gym Timings & Facilities** (`5:30 AM – 10:00 PM` Mon–Sat, `7:00 AM – 2:00 PM` Sun; Strength & Free Weights, Cardio Zone, CrossFit/Functional Area, Free Body Fat % & BCA Scan, Certified Trainers, Lockers & Shower)
-  - Automated booking flow collecting **Full Name**, **Phone Number**, **Visit Type** (`Free Trial Pass` / `Personal Training Demo` / `Gym Tour & Membership`), **Fitness Goal** (`Weight Loss` / `Muscle Gain` / `General Fitness` / `Strength`), **Body Fat %** (or `Free BCA Scan`), and **Preferred Date & Time Slot** (Morning / Evening), rendering a live **Booking Confirmed** card in chat.
-- **Dual AI Mode**
-  - **Smart Demo Mode (Default):** Runs locally out of the box with no API key required.
-  - **Gemini Live Mode:** Optional Gemini API key input (stored locally in your browser's `localStorage`) supporting `gemini-2.5-flash`, `gemini-3-flash-preview`, and `gemini-2.0-flash`.
-- **Live Owner Leads Dashboard (Owner: Dhaman)**
-  - Real-time stat cards: **Total Leads**, **Free Trials Booked**, **PT Inquiries**, and **Confirmed Visits**.
-  - Lead cards showing **Name, Phone, Visit Type, Fitness Goal, Body Fat %, Date/Time** with one-tap **`New` / `Confirmed` / `Joined`** status controls, search, status filters, and **CSV export**.
+A full-stack **Java 17 + Spring Boot 3.5 + H2 SQL Database** web application for **Tiger Fitness** (Owner: **Dhaman**), featuring a bilingual (`EN` / `తెలుగు`) 24/7 AI Gym Receptionist, a **Built-In 4-Day Beginner Training & Body Fat % Zone Guide**, and a real-time **Owner Leads Dashboard**—while remaining 100% compatible with **GitHub Pages** static hosting.
 
 ---
 
-## Project Structure
+## Architecture
 
-```text
-ai-booking-assistant/
-├── index.html   # Responsive app shell, bilingual chat UI, owner dashboard & customize modal
-├── styles.css   # Custom scrollbars, typing bounce animation & carbon-dot chat background
-├── app.js       # Bilingual Smart Demo engine, Gemini client, booking flow & dashboard sync
-└── README.md    # Documentation & GitHub Pages setup
+- **Backend (`src/main/java/com/tigerfitness`):**
+  - **Spring Boot 3.5.0 (Java 17)** REST API (`/api/health`, `/api/gym`, `/api/leads`, `/api/leads/stats`, `/api/training/beginner`, `/api/chat`, `/api/demo/reset`)
+  - **Spring Data JPA + File-Backed H2 SQL Database** (`./data/tigerfitness`) with Web Console (`/h2-console`)
+  - **Server-Side AI Concierge & Gemini Proxy (`ChatConciergeService`):** Automatically captures 6 booking fields (**Full Name, Phone, Visit Type, Fitness Goal, Body Fat %, Date/Time Slot**) and persists leads into H2 SQL.
+  - **Built-In Beginner Training Service (`BeginnerTrainingService`):** Serves the 4-Day Beginner Foundation workout split and Body Fat % zone recommendations (`Under 15%`, `15–22%`, `22%+`) in English and Telugu.
+- **Frontend (`index.html`, `styles.css`, `app.js` + `src/main/resources/static/`):**
+  - High-contrast dark slate UI with neon lime & vibrant orange accents, mobile tab switcher (`AI Chat`, `Leads`, `Training`, `Setup`), and CSV export.
+  - **Dual-Mode Auto-Detection:** Connects automatically to the Java Spring Boot + H2 REST APIs when run via Maven (`http://localhost:8080/`), and gracefully switches to Client Demo Mode (`localStorage`) when opened on GitHub Pages.
+
+---
+
+## Run Locally (Java Full-Stack)
+
+Requires **Java 17+** and **Maven**:
+
+```bash
+# Run automated JUnit 5 & MockMvc tests
+mvn test
+
+# Start the Spring Boot + H2 Full-Stack server on http://localhost:8080
+mvn spring-boot:run
 ```
 
+Then open **http://localhost:8080/** in your browser (H2 Console available at `http://localhost:8080/h2-console`).
+
 ---
 
-## Quick Start & GitHub Pages
+## Live Static Demo (GitHub Pages)
 
-1. Open `index.html` in any modern browser, or visit your GitHub Pages URL (`https://<username>.github.io/ai-booking-assistant/`).
-2. All relative asset paths (`./styles.css`, `./app.js`) work cleanly on GitHub Pages without a build step.
-3. To host on GitHub Pages: **Repository Settings → Pages → Deploy from a branch → `main` / `/ (root)` → Save**.
+- **Live URL:** https://kadaridhaman22.github.io/ai-booking-assistant/
+- Hosted directly from the root `main` branch (`index.html`, `styles.css`, `app.js`) with relative asset paths so pitches work anytime on mobile without running a backend server.

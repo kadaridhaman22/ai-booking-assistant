@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Tiger Fitness — Java Full-Stack 24/7 AI Gym Reception, Built-In Beginner Training Program, Body Fat % Tracking &amp; Owner Leads Dashboard." />
+  <title>Tiger Fitness — 24/7 AI Gym Reception &amp; Booking Assistant</title>
+
+  <!-- Tailwind CSS v3 CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs w-full" aria-live="polite"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="bg-slate-900/95 backdrop-blur-sm border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Brand / Gym Title -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-lime-400 to-orange-500 flex items-center justify-center text-slate-950 shadow-sm shrink-0">
+          <!-- Dumbbell Icon -->
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-extrabold text-white truncate font-display tracking-tight" id="nav-gym-name">Tiger Fitness</h1>
+          <p class="text-xs text-lime-400 font-semibold truncate">24/7 AI Gym Reception • Full-Stack Demo</p>
+        </div>
+      </div>
+
+      <!-- Desktop Action Buttons -->
+      <div class="flex items-center gap-2 shrink-0">
+        <span
+          id="backend-status-badge"
+          class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border bg-slate-800 text-slate-300 border-slate-700"
+          title="Runtime connection status"
+        >
+          <span id="backend-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="backend-status-label">Checking Backend...</span>
+        </span>
+
+        <button
+          id="ai-mode-badge"
+          type="button"
+          class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border transition cursor-pointer bg-orange-500/15 text-orange-300 border-orange-500/40 hover:bg-orange-500/25"
+          title="Configure Gemini API key or Smart Demo Mode"
+        >
+          <span id="ai-mode-dot" class="w-2 h-2 rounded-full bg-orange-400"></span>
+          <span id="ai-mode-label">Smart Demo Mode</span>
+        </button>
+
+        <button
+          id="desktop-customize-btn"
+          type="button"
+          class="hidden lg:inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-100 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl transition cursor-pointer"
+        >
+          <svg class="w-4 h-4 text-lime-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          Customize Studio
+        </button>
+
+        <button
+          id="reset-demo-btn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl transition cursor-pointer"
+          title="Reset chat and leads to default"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span class="hidden sm:inline">Reset Demo</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Segmented Tab Switcher (Visible below lg breakpoint) -->
+    <div class="lg:hidden px-4 pb-3">
+      <div class="grid grid-cols-4 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800" role="tablist">
+        <button type="button" data-tab="chat" role="tab" class="mobile-tab-btn py-2 px-1.5 text-[11px] font-bold rounded-lg transition bg-lime-400 text-slate-950 shadow-sm cursor-pointer">
+          AI Chat
+        </button>
+        <button type="button" data-tab="dashboard" role="tab" class="mobile-tab-btn py-2 px-1.5 text-[11px] font-bold rounded-lg transition text-slate-300 hover:text-white flex items-center justify-center gap-1 cursor-pointer">
+          <span>Leads</span>
+          <span id="mobile-booking-badge" class="inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-extrabold rounded-full bg-orange-500 text-white">3</span>
+        </button>
+        <button type="button" data-tab="training" role="tab" class="mobile-tab-btn py-2 px-1.5 text-[11px] font-bold rounded-lg transition text-slate-300 hover:text-white cursor-pointer">
+          Training
+        </button>
+        <button type="button" data-tab="customize" role="tab" class="mobile-tab-btn py-2 px-1.5 text-[11px] font-bold rounded-lg transition text-slate-300 hover:text-white cursor-pointer">
+          Setup
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- ========================================================= -->
+      <!-- LEFT COLUMN: BILINGUAL AI GYM RECEPTIONIST CHAT           -->
+      <!-- ========================================================= -->
+      <section id="panel-chat" class="lg:col-span-5 flex flex-col bg-slate-900 rounded-2xl shadow-lg border border-slate-800 overflow-hidden h-[calc(100vh-165px)] lg:h-[calc(100vh-115px)] min-h-[540px]">
+
+        <!-- Chat Header -->
+        <div class="bg-gradient-to-r from-slate-950 via-slate-900 to-slate-900 border-b border-slate-800 text-white px-4 py-3.5 flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="relative shrink-0">
+              <div class="w-10 h-10 rounded-full bg-lime-400/15 flex items-center justify-center font-extrabold text-sm border border-lime-400/50 text-lime-300" id="chat-avatar-initials">
+                TF
+              </div>
+              <span class="absolute bottom-0 right-0 w-3 h-3 bg-lime-400 border-2 border-slate-950 rounded-full"></span>
+            </div>
+            <div class="min-w-0">
+              <h2 class="text-sm font-bold truncate font-display text-white" id="chat-gym-name">Tiger Fitness</h2>
+              <p class="text-xs text-slate-300 truncate" id="chat-coach-name">Owner: Dhaman</p>
+              <div class="flex items-center gap-1.5 mt-0.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-lime-400 animate-pulse"></span>
+                <span class="text-[11px] font-medium text-lime-300" id="chat-status-text">Online 24/7 • EN &amp; తెలుగు</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bilingual Language Switcher -->
+          <div class="flex items-center bg-slate-950 border border-slate-700 rounded-xl p-0.5 shrink-0" role="group" aria-label="Chat Language Switcher">
+            <button type="button" data-lang="en" class="lang-btn px-2.5 py-1 text-[11px] font-bold rounded-lg transition cursor-pointer bg-lime-400 text-slate-950">
+              EN
+            </button>
+            <button type="button" data-lang="te" class="lang-btn px-2.5 py-1 text-[11px] font-bold rounded-lg transition cursor-pointer text-slate-300 hover:text-white">
+              తెలుగు
+            </button>
+          </div>
+        </div>
+
+        <!-- Chat Messages Area -->
+        <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-3 chat-bg">
+          <!-- Messages injected by JS -->
+        </div>
+
+        <!-- Quick-Reply Prompt Chips -->
+        <div class="bg-slate-900 border-t border-slate-800 px-3 pt-2.5 pb-2 shrink-0">
+          <p class="text-[11px] font-semibold text-slate-400 mb-1.5 px-1" id="quick-prompts-label">Quick actions (tap to send):</p>
+          <div class="flex flex-wrap gap-1.5" id="quick-prompts">
+            <!-- Quick chips populated/updated by JS -->
+          </div>
+        </div>
+
+        <!-- Chat Input Form -->
+        <form id="chat-form" class="bg-slate-950 p-3 border-t border-slate-800 flex items-center gap-2 shrink-0">
+          <input
+            id="chat-input"
+            type="text"
+            autocomplete="off"
+            placeholder="Ask about plans, fat % scan, or book a free trial..."
+            aria-label="Chat message"
+            class="flex-1 bg-slate-900 hover:bg-slate-800/80 focus:bg-slate-900 border border-slate-700 focus:border-lime-400 focus:ring-2 focus:ring-lime-400/25 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-400 outline-none transition"
+          />
+          <button
+            id="chat-send-btn"
+            type="submit"
+            class="bg-lime-400 hover:bg-lime-300 active:scale-95 disabled:opacity-50 text-slate-950 p-2.5 rounded-xl transition shadow-sm cursor-pointer shrink-0 font-bold"
+            aria-label="Send message"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+            </svg>
+          </button>
+        </form>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- RIGHT COLUMN: OWNER DASHBOARD + BEGINNER TRAINING HUB     -->
+      <!-- ========================================================= -->
+      <div class="lg:col-span-7 flex flex-col gap-5">
+
+        <!-- Desktop View Switcher (Leads vs Built-In Beginner Training) -->
+        <div class="hidden lg:flex items-center justify-between bg-slate-900 border border-slate-800 rounded-2xl p-1.5">
+          <div class="grid grid-cols-2 gap-1.5 w-full">
+            <button type="button" id="desktop-view-leads-btn" class="desktop-right-tab py-2.5 px-4 rounded-xl text-xs font-extrabold transition cursor-pointer bg-lime-400 text-slate-950 shadow-sm flex items-center justify-center gap-2">
+              <span>Owner Leads &amp; Bookings</span>
+            </button>
+            <button type="button" id="desktop-view-training-btn" class="desktop-right-tab py-2.5 px-4 rounded-xl text-xs font-bold transition cursor-pointer text-slate-300 hover:text-white flex items-center justify-center gap-2">
+              <span>Built-In Beginner Training &amp; Fat % Guide</span>
+              <span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-orange-500/20 text-orange-300 border border-orange-500/40">4-Day Plan</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- PANEL: OWNER LEADS DASHBOARD -->
+        <section id="panel-dashboard" class="hidden lg:flex flex-col gap-5">
+
+          <!-- Dashboard Header Banner -->
+          <div class="bg-slate-900 rounded-2xl p-5 border border-slate-800 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2.5 flex-wrap">
+                <h2 class="text-lg font-extrabold text-white font-display">Owner Leads Dashboard</h2>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-lime-400/15 text-lime-300 border border-lime-400/30">
+                  <span class="w-1.5 h-1.5 rounded-full bg-lime-400 animate-pulse"></span> Live Sync
+                </span>
+              </div>
+              <p class="text-xs text-slate-300 mt-1 truncate" id="dash-gym-meta">
+                Owner: Dhaman • Main Road, Hanamkonda, Telangana
+              </p>
+            </div>
+            <div class="text-left sm:text-right shrink-0">
+              <span class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Free Trial Pass</span>
+              <p class="text-base font-extrabold text-orange-400" id="dash-trial-fee">₹0 (1-Day Free Trial)</p>
+            </div>
+          </div>
+
+          <!-- 4 Summary Stat Cards -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-slate-900 rounded-2xl p-4 border border-slate-800 shadow-sm">
+              <p class="text-[11px] sm:text-xs font-semibold text-slate-400">Total Leads</p>
+              <p class="text-2xl font-extrabold text-white mt-1 font-display" id="kpi-total-leads">3</p>
+              <p class="text-[11px] text-lime-400 font-semibold mt-1">24/7 Captured</p>
+            </div>
+            <div class="bg-slate-900 rounded-2xl p-4 border border-slate-800 shadow-sm">
+              <p class="text-[11px] sm:text-xs font-semibold text-slate-400">Free Trials Booked</p>
+              <p class="text-2xl font-extrabold text-lime-400 mt-1 font-display" id="kpi-free-trials">1</p>
+              <p class="text-[11px] text-slate-400 font-medium mt-1">Trial passes</p>
+            </div>
+            <div class="bg-slate-900 rounded-2xl p-4 border border-slate-800 shadow-sm">
+              <p class="text-[11px] sm:text-xs font-semibold text-slate-400">PT Inquiries</p>
+              <p class="text-2xl font-extrabold text-orange-400 mt-1 font-display" id="kpi-pt-inquiries">1</p>
+              <p class="text-[11px] text-slate-400 font-medium mt-1">High-ticket</p>
+            </div>
+            <div class="bg-slate-900 rounded-2xl p-4 border border-slate-800 shadow-sm">
+              <p class="text-[11px] sm:text-xs font-semibold text-slate-400">Confirmed Visits</p>
+              <p class="text-2xl font-extrabold text-white mt-1 font-display" id="kpi-confirmed-visits">1</p>
+              <p class="text-[11px] text-slate-400 font-medium mt-1">Ready for floor</p>
+            </div>
+          </div>
+
+          <!-- Live Leads & Bookings List Card -->
+          <div class="bg-slate-900 rounded-2xl border border-slate-800 shadow-lg overflow-hidden flex flex-col">
+            <div class="px-5 py-4 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-bold text-white font-display">Incoming Leads &amp; Bookings</h3>
+                <p class="text-xs text-slate-400">Every chat submission updates this list instantly.</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-xs font-bold text-slate-200 bg-slate-800 border border-slate-700 px-2.5 py-1.5 rounded-lg" id="bookings-count-label">
+                  3 Leads
+                </span>
+                <button
+                  id="export-csv-btn"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-950 bg-lime-400 hover:bg-lime-300 rounded-lg transition cursor-pointer"
+                  title="Download leads as CSV"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                  </svg>
+                  Export CSV
+                </button>
+              </div>
+            </div>
+
+            <!-- Search & Status Filter Bar -->
+            <div class="px-5 py-3 bg-slate-950/60 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="relative flex-1">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
+                </svg>
+                <input
+                  id="booking-search"
+                  type="search"
+                  placeholder="Search name, phone, goal, fat %, or visit type..."
+                  aria-label="Search leads and bookings"
+                  class="w-full bg-slate-900 border border-slate-700 focus:border-lime-400 focus:ring-2 focus:ring-lime-400/20 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-400 outline-none transition"
+                />
+              </div>
+              <div class="flex items-center gap-1 flex-wrap" id="booking-filters" role="group" aria-label="Filter leads by status">
+                <button type="button" data-filter="All" class="filter-pill px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer bg-lime-400 text-slate-950">All</button>
+                <button type="button" data-filter="New" class="filter-pill px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700">New</button>
+                <button type="button" data-filter="Confirmed" class="filter-pill px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700">Confirmed</button>
+                <button type="button" data-filter="Joined" class="filter-pill px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700">Joined</button>
+              </div>
+            </div>
+
+            <!-- Leads / Bookings Container -->
+            <div id="bookings-list" class="divide-y divide-slate-800 max-h-[400px] overflow-y-auto">
+              <!-- Lead cards injected by JS -->
+            </div>
+          </div>
+        </section>
+
+        <!-- PANEL: BUILT-IN BEGINNER TRAINING & BODY FAT % GUIDE -->
+        <section id="panel-training" class="hidden flex-col gap-5">
+          <div class="bg-slate-900 rounded-2xl p-5 border border-slate-800 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 class="text-lg font-extrabold text-white font-display" id="training-title">Tiger Fitness Built-In Beginner Training</h2>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-orange-500/20 text-orange-300 border border-orange-500/40">Included Free</span>
+              </div>
+              <p class="text-xs text-slate-300 mt-1" id="training-subtitle">
+                Designed by Dhaman's coaching team for first-time gym members. Track your Body Fat % every 4 weeks.
+              </p>
+            </div>
+            <button
+              id="training-book-trial-btn"
+              type="button"
+              class="px-4 py-2 bg-lime-400 hover:bg-lime-300 text-slate-950 text-xs font-extrabold rounded-xl transition cursor-pointer shrink-0"
+            >
+              Book Trial + Free BCA Scan
+            </button>
+          </div>
+
+          <!-- Body Fat % Zone Selector -->
+          <div class="bg-slate-900 rounded-2xl p-5 border border-slate-800 shadow-lg space-y-3">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <h3 class="text-sm font-bold text-white font-display">Body Fat % Goal &amp; Training Recommender</h3>
+              <span class="text-[11px] text-cyan-300 font-semibold">Tap your Body Fat % zone</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" id="fat-zones-grid">
+              <!-- Injected by JS -->
+            </div>
+          </div>
+
+          <!-- 4-Day Beginner Workout Split -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="training-days-grid">
+            <!-- Injected by JS -->
+          </div>
+        </section>
+
+        <!-- MOBILE TAB 4: CUSTOMIZE STUDIO INFO -->
+        <section id="panel-customize" class="hidden lg:hidden bg-slate-900 rounded-2xl border border-slate-800 shadow-lg p-5">
+          <div class="mb-4">
+            <h2 class="text-base font-bold text-white font-display">Customize Studio &amp; AI Settings</h2>
+            <p class="text-xs text-slate-400">Edit details below to tailor this live demo for your fitness studio.</p>
+          </div>
+          <div id="customize-form-mobile-slot"></div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Desktop Modal for Customize Studio Info -->
+  <div id="customize-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="bg-slate-900 rounded-2xl shadow-2xl border border-slate-800 max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 text-slate-100">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 id="modal-title" class="text-lg font-extrabold text-white font-display">Customize Studio &amp; AI Settings</h2>
+          <p class="text-xs text-slate-400">Updates the dashboard &amp; AI Receptionist knowledge base immediately.</p>
+        </div>
+        <button id="close-modal-btn" type="button" class="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition cursor-pointer" aria-label="Close modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="customize-form-modal-slot"></div>
+    </div>
+  </div>
+
+  <!-- Reusable Customize Form Template -->
+  <template id="customize-form-template">
+    <form id="gym-settings-form" class="space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Studio Name</label>
+          <input type="text" name="gymName" required class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:border-lime-400 focus:ring-2 focus:ring-lime-400/20 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Owner / Head Coach</label>
+          <input type="text" name="ownerName" required class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:border-lime-400 focus:ring-2 focus:ring-lime-400/20 outline-none" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Location / Address</label>
+          <input type="text" name="location" required class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:border-lime-400 focus:ring-2 focus:ring-lime-400/20 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Trial Pass Fee (₹)</label>
+          <input type="number" name="trialFee" required min="0" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:border-lime-400 focus:ring-2 focus:ring-lime-400/20 outline-none" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-1">Gym Timings</label>
+        <input type="text" name="timings" required class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:border-lime-400 focus:ring-2 focus:ring-lime-400/20 outline-none" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-1">Facilities &amp; Amenities</label>
+        <input type="text" name="facilities" required class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:border-lime-400 focus:ring-2 focus:ring-lime-400/20 outline-none" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-1">Membership Plans &amp; Pricing (one per line)</label>
+        <textarea name="plansText" rows="5" required class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:border-lime-400 focus:ring-2 focus:ring-lime-400/20 outline-none font-mono text-xs"></textarea>
+        <p class="text-[11px] text-slate-400 mt-1">Example: Monthly: ₹1,500</p>
+      </div>
+
+      <!-- AI Engine Configuration -->
+      <div class="border-t border-slate-800 pt-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-lime-400">AI Engine Settings</span>
+          <span class="text-[11px] text-slate-400">Saved in your browser only</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Gemini API Key (Optional)</label>
+            <input type="password" name="geminiApiKey" autocomplete="off" placeholder="Leave blank for Smart Demo Mode" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:border-lime-400 focus:ring-2 focus:ring-lime-400/20 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Model</label>
+            <select name="geminiModel" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:border-lime-400 focus:ring-2 focus:ring-lime-400/20 outline-none">
+              <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+              <option value="gemini-3-flash-preview">gemini-3-flash-preview</option>
+              <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="submit" class="w-full sm:w-auto px-5 py-2.5 bg-lime-400 hover:bg-lime-300 text-slate-950 text-sm font-bold rounded-xl shadow-sm transition cursor-pointer">
+          Save &amp; Update AI Reception
+        </button>
+      </div>
+    </form>
+  </template>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
