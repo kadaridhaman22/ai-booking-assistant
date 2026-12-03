@@ -96,20 +96,10 @@ class TigerFitnessApplicationTests {
   }
 
   @Test
-  void updateGymProfilePersistsChanges() throws Exception {
-    String updated = objectMapper.writeValueAsString(Map.of(
-        "gymName", "Tiger Fitness",
-        "ownerName", "Dhaman",
-        "location", "Hanamkonda Main Road",
-        "timings", "Mon-Sat 5:30 AM - 10:00 PM",
-        "facilities", "Weights, Cardio, Free Body Fat % Scan",
-        "trialFee", 0,
-        "plansText", "Monthly: ₹1,500"));
-
+  void gymProfileIsReadOnlyForVisitors() throws Exception {
     mockMvc.perform(put("/api/gym")
             .contentType(MediaType.APPLICATION_JSON)
-            .content(updated))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.location", is("Hanamkonda Main Road")));
+            .content("{\"gymName\":\"Other Gym\"}"))
+        .andExpect(status().isMethodNotAllowed());
   }
 }

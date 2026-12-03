@@ -1,16 +1,14 @@
 // =============================================================================
-// 1. DEFAULT DATA, STATE & DUAL-MODE BACKEND DETECTION (Java REST API + Static)
+// 1. LOCKED STUDIO IDENTITY & STATE MANAGEMENT (Non-Editable Public Demo)
 // =============================================================================
 const STORAGE_KEYS = {
-  GYM: 'tiger_fitness_gym_v1',
-  LEADS: 'tiger_fitness_leads_v1',
-  CHAT: 'tiger_fitness_chat_v1',
-  LANG: 'tiger_fitness_lang_v1',
-  AI_CONFIG: 'tiger_fitness_ai_config_v1',
-  DEMO_PENDING: 'tiger_fitness_pending_booking_v1'
+  LEADS: 'tiger_fitness_classic_leads_v1',
+  CHAT: 'tiger_fitness_classic_chat_v1',
+  LANG: 'tiger_fitness_classic_lang_v1',
+  DEMO_PENDING: 'tiger_fitness_classic_pending_v1'
 };
 
-const DEFAULT_GYM = {
+const LOCKED_GYM = Object.freeze({
   gymName: 'Tiger Fitness',
   ownerName: 'Dhaman',
   location: 'Main Road, Hanamkonda, Telangana',
@@ -26,12 +24,7 @@ const DEFAULT_GYM = {
     'Personal Training Pro Add-on (24 Sessions): ₹8,500 / month',
     'Body Fat % & BCA Assessment: Included Free with Trial'
   ].join('\n')
-};
-
-const DEFAULT_AI_CONFIG = {
-  apiKey: '',
-  model: 'gemini-2.5-flash'
-};
+});
 
 const DEFAULT_LEADS = [
   {
@@ -257,7 +250,7 @@ function getInitialWelcomeMessage(gym, lang = 'en') {
   return {
     role: 'model',
     isWelcome: true,
-    text: `Welcome to ${gym.gymName} (Owner: ${gym.ownerName} • ${gym.location})! Ask about membership plans, our built-in 4-Day Beginner Training Program, free Body Fat % scan, or book a Free Trial Pass—మీరు తెలుగులో కూడా అడగవచ్చు!`,
+    text: `Welcome to ${gym.gymName} (Owner: ${gym.ownerName} • ${gym.location}). Ask about membership plans, our built-in 4-Day Beginner Training Program, free Body Fat % scan, or book a Free Trial Pass—మీరు తెలుగులో కూడా అడగవచ్చు!`,
     timestamp: formatTimeNow()
   };
 }
@@ -277,8 +270,7 @@ if (currentLang !== 'en' && currentLang !== 'te') currentLang = 'en';
 let backendAvailable = false;
 let desktopRightView = 'leads';
 let selectedFatZone = '15–22%';
-let gymInfo = loadFromStorage(STORAGE_KEYS.GYM, DEFAULT_GYM);
-let aiConfig = loadFromStorage(STORAGE_KEYS.AI_CONFIG, DEFAULT_AI_CONFIG);
+let gymInfo = Object.assign({}, LOCKED_GYM);
 let leads = loadFromStorage(STORAGE_KEYS.LEADS, DEFAULT_LEADS);
 let trainingProgram = BUILTIN_BEGINNER_TRAINING[currentLang];
 let chatHistory = loadFromStorage(STORAGE_KEYS.CHAT, [getInitialWelcomeMessage(gymInfo, currentLang)]);
@@ -298,8 +290,6 @@ let isWaitingForAI = false;
 
 function saveState() {
   try {
-    localStorage.setItem(STORAGE_KEYS.GYM, JSON.stringify(gymInfo));
-    localStorage.setItem(STORAGE_KEYS.AI_CONFIG, JSON.stringify(aiConfig));
     localStorage.setItem(STORAGE_KEYS.LEADS, JSON.stringify(leads));
     localStorage.setItem(STORAGE_KEYS.CHAT, JSON.stringify(chatHistory));
     localStorage.setItem(STORAGE_KEYS.LANG, JSON.stringify(currentLang));
@@ -314,7 +304,7 @@ function formatTimeNow() {
 }
 
 // =============================================================================
-// 2. JAVA SPRING BOOT API CLIENT (with Static GitHub Pages Fallback)
+// 2. JAVA SPRING BOOT READ/WRITE API (with Static GitHub Pages Fallback)
 // =============================================================================
 async function detectJavaBackend() {
   try {
@@ -340,63 +330,6 @@ async function syncFromJavaBackend() {
   if (gymRes.ok) gymInfo = await gymRes.json();
   if (leadsRes.ok) leads = await leadsRes.json();
   if (trainRes.ok) trainingProgram = await trainRes.json();
-}
-
-function buildSystemPrompt() {
-  const trialText = Number(gymInfo.trialFee) === 0
-    ? '₹0 (1-Day Free Trial Pass + Free Body Fat % Scan)'
-    : `₹${gymInfo.trialFee}`;
-
-  return `You are the energetic, professional 24/7 AI Receptionist for ${gymInfo.gymName}.
-Gym & Studio Details:
-- Gym Name: ${gymInfo.gymName}
-- Owner / Head Coach: ${gymInfo.ownerName}
-- Location: ${gymInfo.location}
-- Timings: ${gymInfo.timings}
-- Facilities: ${gymInfo.facilities}
-- Free Trial Pass: ${trialText}
-- Membership Plans & Pricing:
-${gymInfo.plansText}
-
-Strict Rules:
-1. Reply energetically, clearly, and concisely (2 to 4 short sentences max).
-2. Preferred UI language is ${currentLang === 'te' ? 'Telugu (తెలుగు)' : 'English'}, and always match the visitor's language: English, Telugu script (తెలుగు), or Romanized Telugu (Tenglish).
-3. Answer questions about timings, facilities, Body Fat % / BCA scans, built-in 4-Day Beginner Training, membership pricing, and personal training STRICTLY using the Studio Details above.
-4. AUTOMATED BOOKING FLOW:
-   To book a visit, collect ALL 6 details: Full Name, 10-digit Phone Number, Visit Type (Free Trial Pass / Personal Training Demo / Gym Tour & Membership), Fitness Goal (Weight Loss / Muscle Gain / General Fitness / Strength), Body Fat % (or Free BCA Scan), and Preferred Date & Time Slot.
-5. ONCE ALL 6 DETAILS ARE PROVIDED, confirm warmly AND append at the very end:
-[BOOKING_JSON]{"name":"Full Name","phone":"10-digit phone","visitType":"Visit Type","fitnessGoal":"Fitness Goal","fatPercentage":"Body Fat %","slot":"Date & Time Slot"}[/BOOKING_JSON]`;
-}
-
-async function callGeminiAPI(conversationMessages) {
-  const model = aiConfig.model || 'gemini-2.5-flash';
-  const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(aiConfig.apiKey.trim())}`;
-
-  const contents = conversationMessages.map(msg => ({
-    role: msg.role === 'user' ? 'user' : 'model',
-    parts: [{ text: msg.text }]
-  }));
-
-  const payload = {
-    contents,
-    systemInstruction: { parts: [{ text: buildSystemPrompt() }] },
-    generationConfig: { temperature: 0.4, maxOutputTokens: 480 }
-  };
-
-  const response = await fetch(apiUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  });
-
-  if (!response.ok) {
-    const errBody = await response.json().catch(() => ({}));
-    throw new Error(errBody?.error?.message || `API status ${response.status}`);
-  }
-  const result = await response.json();
-  const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) throw new Error('Empty response from model');
-  return text;
 }
 
 function shouldReplyInTelugu(text) {
@@ -451,16 +384,22 @@ function extractBookingEntities(text) {
     found.slot = text.includes('ఉదయం') ? 'Tomorrow 7:00 AM (Morning)' : 'Tomorrow 6:30 PM (Evening)';
   }
 
-  const namePattern = text.match(/(?:my name is|i am|i'm|name[:\s]+)\s*([a-zA-Z][a-zA-Z\s]{1,35})/i);
+  const namePattern = text.match(/(?:my name is|i am|i'm|name[:\s]+|for)\s+([a-zA-Z]+(?:\s+[a-zA-Z]+){0,2})/i);
   if (namePattern) {
-    found.name = namePattern[1].trim().replace(/\b(and|phone|my|number|is|for|goal|slot|fat)\b.*$/i, '').trim();
-  } else if (demoPendingBooking.active && !demoPendingBooking.name) {
+    const candidate = namePattern[1].trim();
+    if (!/\b(free|trial|pass|demo|tour|tomorrow|today|morning|evening)\b/i.test(candidate)) {
+      found.name = candidate;
+    }
+  }
+  if (!found.name && demoPendingBooking.active && !demoPendingBooking.name) {
     let cleaned = text
       .replace(/(?:\+?91)?[\s-]*[6-9]\d{9}/g, '')
       .replace(slotMatch ? slotMatch[0] : '', '')
       .replace(fatRangeMatch ? fatRangeMatch[0] : '', '')
-      .replace(/\b(book|free|trial|pass|personal|training|demo|gym|tour|membership|weight|loss|muscle|gain|general|fitness|strength|morning|evening|slot|fat|percentage|body|bca|scan|not|sure|under|for|at|on|my|phone|number|name|is|a)\b/gi, '')
+      .replace(/\b\d+\b/g, '')
+      .replace(/\b(book|free|trial|pass|personal|training|demo|gym|tour|membership|weight|loss|muscle|gain|general|fitness|strength|morning|evening|afternoon|tomorrow|today|slot|fat|percentage|body|bca|scan|not|sure|under|for|at|on|my|phone|number|name|is|a)\b/gi, '')
       .replace(/[,.\-%+]+/g, ' ')
+      .replace(/\s+/g, ' ')
       .trim();
     if (cleaned.length >= 2 && cleaned.length <= 36 && /^[a-zA-Z\s]+$/.test(cleaned)) {
       found.name = cleaned.split(/\s+/).map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
@@ -471,15 +410,15 @@ function extractBookingEntities(text) {
 }
 
 async function runStaticDemoEngine(userText) {
-  await new Promise(res => setTimeout(res, 450));
+  await new Promise(res => setTimeout(res, 420));
   const lower = userText.toLowerCase();
   const isTe = shouldReplyInTelugu(userText);
   const entities = extractBookingEntities(userText);
 
   if (!demoPendingBooking.active && (lower.includes('beginner') || lower.includes('workout') || userText.includes('బిగినర్'))) {
     return isTe
-      ? `${gymInfo.gymName} లో కొత్త సభ్యుల కోసం 4-రోజుల బిగినర్ ట్రైనింగ్ ప్రోగ్రామ్ (Upper Push, Pull, Legs & Conditioning + Body Fat % గైడ్) అందుబాటులో ఉంది. 'Beginner Training' ట్యాబ్‌లో చూడండి లేదా ఫ్రీ ట్రయల్ బుక్ చేయండి!`
-      : `${gymInfo.gymName} includes a built-in 4-Day Beginner Training Program (Push, Pull, Legs & Core, Conditioning + Body Fat % Zone Guide). Open the Beginner Training tab to view every exercise or book a Free Trial Pass!`;
+      ? `${gymInfo.gymName} లో కొత్త సభ్యుల కోసం 4-రోజుల బిగినర్ ట్రైనింగ్ ప్రోగ్రామ్ (Upper Push, Pull, Legs & Conditioning + Body Fat % గైడ్) అందుబాటులో ఉంది. 'Training' ట్యాబ్‌లో చూడండి లేదా ఫ్రీ ట్రయల్ బుక్ చేయండి!`
+      : `${gymInfo.gymName} includes a built-in 4-Day Beginner Training Program (Push, Pull, Legs & Core, Conditioning + Body Fat % Zone Guide). Open the Training tab to view every exercise or book a Free Trial Pass!`;
   }
 
   if (!demoPendingBooking.active && (lower.includes('plan') || lower.includes('price') || lower.includes('fee') || userText.includes('ప్లాన్స్') || userText.includes('ఫీజులు'))) {
@@ -554,14 +493,14 @@ async function runStaticDemoEngine(userText) {
     demoPendingBooking = { active: false, name: '', phone: '', visitType: '', fitnessGoal: '', fatPercentage: '', slot: '' };
 
     const msg = isTe
-      ? `బూమ్ ${confirmed.name}! ${confirmed.slot} కి మీ ${confirmed.visitType} (${confirmed.fitnessGoal} • Fat %: ${confirmed.fatPercentage}) కన్ఫర్మ్ అయింది.`
-      : `Locked in, ${confirmed.name}! Your ${confirmed.visitType} (${confirmed.fitnessGoal} • Fat %: ${confirmed.fatPercentage}) is confirmed for ${confirmed.slot} at ${gymInfo.gymName}!`;
+      ? `కన్ఫర్మ్ అయింది ${confirmed.name}! ${confirmed.slot} కి మీ ${confirmed.visitType} (${confirmed.fitnessGoal} • Fat %: ${confirmed.fatPercentage}) బుక్ అయింది.`
+      : `Confirmed for ${confirmed.name}! Your ${confirmed.visitType} (${confirmed.fitnessGoal} • Fat %: ${confirmed.fatPercentage}) is booked for ${confirmed.slot} at ${gymInfo.gymName}.`;
     return `${msg}\n[BOOKING_JSON]${JSON.stringify(confirmed)}[/BOOKING_JSON]`;
   }
 
   return isTe
     ? `${gymInfo.gymName} (ఓనర్: ${gymInfo.ownerName}) కు స్వాగతం! మెంబర్‌షిప్ ప్లాన్స్, బిగినర్ ట్రైనింగ్, బాడీ ఫ్యాట్ % స్కాన్ లేదా ఫ్రీ ట్రయల్ కోసం కింది బటన్లను ట్యాప్ చేయండి.`
-    : `Welcome to ${gymInfo.gymName} (Owner: ${gymInfo.ownerName})! Tap any quick action below for Plans, Timings, Beginner Training Plan, or to Book a Free Trial.`;
+    : `Welcome to ${gymInfo.gymName} (Owner: ${gymInfo.ownerName}). Tap any quick action below for Plans, Timings, Beginner Training Plan, or to Book a Free Trial.`;
 }
 
 function extractBookingFromReply(rawText) {
@@ -584,7 +523,7 @@ function extractBookingFromReply(rawText) {
 }
 
 // =============================================================================
-// 3. UI RENDERING FUNCTIONS
+// 3. CLASSIC UI RENDERING FUNCTIONS
 // =============================================================================
 function escapeHTML(str) {
   const div = document.createElement('div');
@@ -595,18 +534,18 @@ function escapeHTML(str) {
 function showToast(title, subtitle, variant = 'success') {
   const container = document.getElementById('toast-container');
   const toast = document.createElement('div');
-  const iconBg = variant === 'error' ? 'bg-rose-500/20 text-rose-400' : 'bg-lime-400/20 text-lime-400';
+  const iconBg = variant === 'error' ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-800';
 
-  toast.className = 'pointer-events-auto bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-start gap-3 transition-all duration-300 transform translate-y-0 opacity-100';
+  toast.className = 'pointer-events-auto bg-white text-zinc-900 px-4 py-3 rounded-xl shadow-md border border-stone-200 flex items-start gap-3 transition-all duration-300 transform translate-y-0 opacity-100';
   toast.innerHTML = `
     <div class="w-6 h-6 rounded-full ${iconBg} flex items-center justify-center shrink-0 mt-0.5">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" d="${variant === 'error' ? 'M6 18L18 6M6 6l12 12' : 'M5 13l4 4L19 7'}"/>
       </svg>
     </div>
     <div class="min-w-0">
-      <p class="text-xs font-bold text-white">${escapeHTML(title)}</p>
-      ${subtitle ? `<p class="text-[11px] text-slate-300 mt-0.5">${escapeHTML(subtitle)}</p>` : ''}
+      <p class="text-xs font-bold text-zinc-900">${escapeHTML(title)}</p>
+      ${subtitle ? `<p class="text-[11px] text-stone-500 mt-0.5">${escapeHTML(subtitle)}</p>` : ''}
     </div>
   `;
   container.appendChild(toast);
@@ -622,30 +561,13 @@ function renderBackendBadge() {
   const label = document.getElementById('backend-status-label');
 
   if (backendAvailable) {
-    badge.className = 'hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border bg-emerald-500/15 text-emerald-300 border-emerald-500/40';
-    dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
-    label.textContent = 'Java Spring Boot + H2';
+    badge.className = 'hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border bg-emerald-50 text-emerald-800 border-emerald-200';
+    dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-700';
+    label.textContent = 'Java + H2 Connected';
   } else {
-    badge.className = 'hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border bg-slate-800 text-slate-300 border-slate-700';
-    dot.className = 'w-2 h-2 rounded-full bg-lime-400';
-    label.textContent = 'Static Demo Mode';
-  }
-}
-
-function renderAIModeBadge() {
-  const badge = document.getElementById('ai-mode-badge');
-  const dot = document.getElementById('ai-mode-dot');
-  const label = document.getElementById('ai-mode-label');
-  const hasKey = Boolean(aiConfig.apiKey && aiConfig.apiKey.trim());
-
-  if (hasKey) {
-    badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border transition cursor-pointer bg-lime-400/15 text-lime-300 border-lime-400/40 hover:bg-lime-400/25';
-    dot.className = 'w-2 h-2 rounded-full bg-lime-400 animate-pulse';
-    label.textContent = `Gemini Live (${aiConfig.model || 'gemini-2.5-flash'})`;
-  } else {
-    badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border transition cursor-pointer bg-orange-500/15 text-orange-300 border-orange-500/40 hover:bg-orange-500/25';
-    dot.className = 'w-2 h-2 rounded-full bg-orange-400';
-    label.textContent = backendAvailable ? 'Java Smart Concierge' : 'Smart Demo Mode';
+    badge.className = 'hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border bg-stone-50 text-stone-700 border-stone-200';
+    dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-700';
+    label.textContent = 'Verified Demo';
   }
 }
 
@@ -658,8 +580,8 @@ function renderLanguageUI() {
   document.querySelectorAll('.lang-btn').forEach(btn => {
     const active = btn.dataset.lang === currentLang;
     btn.className = active
-      ? 'lang-btn px-2.5 py-1 text-[11px] font-bold rounded-lg transition cursor-pointer bg-lime-400 text-slate-950'
-      : 'lang-btn px-2.5 py-1 text-[11px] font-bold rounded-lg transition cursor-pointer text-slate-300 hover:text-white';
+      ? 'lang-btn px-2.5 py-1 text-[11px] font-semibold rounded-md transition cursor-pointer bg-white text-zinc-900'
+      : 'lang-btn px-2.5 py-1 text-[11px] font-semibold rounded-md transition cursor-pointer text-stone-300 hover:text-white';
   });
 
   const container = document.getElementById('quick-prompts');
@@ -669,7 +591,7 @@ function renderLanguageUI() {
     ? demoPendingBooking.active === 'true'
     : Boolean(demoPendingBooking.active);
 
-  if (pendingActive && !aiConfig.apiKey.trim()) {
+  if (pendingActive) {
     let helpers = [];
     if (!demoPendingBooking.visitType) {
       helpers = ['Free Trial Pass', 'Personal Training Demo', 'Gym Tour & Membership'];
@@ -684,7 +606,7 @@ function renderLanguageUI() {
     helpers.forEach(label => {
       const chip = document.createElement('button');
       chip.type = 'button';
-      chip.className = 'quick-chip text-xs bg-orange-500/20 hover:bg-orange-500/30 text-orange-200 border border-orange-500/50 px-2.5 py-1.5 rounded-xl transition cursor-pointer font-semibold';
+      chip.className = 'quick-chip text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 px-2.5 py-1.5 rounded-lg transition cursor-pointer font-semibold';
       chip.textContent = label;
       chip.addEventListener('click', () => handleUserMessage(label));
       container.appendChild(chip);
@@ -694,7 +616,7 @@ function renderLanguageUI() {
   QUICK_REPLIES[currentLang].forEach(label => {
     const chip = document.createElement('button');
     chip.type = 'button';
-    chip.className = 'quick-chip text-xs bg-slate-800 hover:bg-slate-700 text-lime-300 border border-slate-700 px-2.5 py-1.5 rounded-xl transition cursor-pointer font-semibold';
+    chip.className = 'quick-chip text-xs bg-stone-100 hover:bg-stone-200 text-zinc-800 border border-stone-200 px-2.5 py-1.5 rounded-lg transition cursor-pointer font-medium';
     chip.textContent = label;
     chip.addEventListener('click', () => handleUserMessage(label));
     container.appendChild(chip);
@@ -702,13 +624,6 @@ function renderLanguageUI() {
 }
 
 function renderGymHeaders() {
-  const initials = gymInfo.gymName
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map(w => w[0].toUpperCase())
-    .join('') || 'TF';
-
   const feeNum = Number(gymInfo.trialFee);
   const feeText = Number.isFinite(feeNum) && feeNum === 0
     ? '₹0 (1-Day Free Trial)'
@@ -717,11 +632,10 @@ function renderGymHeaders() {
   document.getElementById('nav-gym-name').textContent = gymInfo.gymName;
   document.getElementById('chat-gym-name').textContent = gymInfo.gymName;
   document.getElementById('chat-coach-name').textContent = `Owner: ${gymInfo.ownerName}`;
-  document.getElementById('chat-avatar-initials').textContent = initials;
+  document.getElementById('chat-avatar-initials').textContent = 'TF';
   document.getElementById('dash-gym-meta').textContent = `Owner: ${gymInfo.ownerName} • ${gymInfo.location} • ${gymInfo.timings}`;
   document.getElementById('dash-trial-fee').textContent = feeText;
   renderBackendBadge();
-  renderAIModeBadge();
 }
 
 function renderChat() {
@@ -735,41 +649,41 @@ function renderChat() {
 
     const bubble = document.createElement('div');
     bubble.className = isUser
-      ? 'max-w-[85%] bg-lime-400 text-slate-950 font-medium rounded-2xl rounded-br-sm px-3.5 py-2.5 text-sm shadow-sm leading-relaxed whitespace-pre-wrap'
-      : 'max-w-[88%] bg-slate-800 text-slate-100 border border-slate-700 rounded-2xl rounded-bl-sm px-3.5 py-2.5 text-sm shadow-sm leading-relaxed whitespace-pre-wrap';
+      ? 'max-w-[85%] bg-zinc-900 text-white font-normal rounded-2xl rounded-br-sm px-3.5 py-2.5 text-sm shadow-sm leading-relaxed whitespace-pre-wrap'
+      : 'max-w-[88%] bg-white text-zinc-800 border border-stone-200 rounded-2xl rounded-bl-sm px-3.5 py-2.5 text-sm shadow-sm leading-relaxed whitespace-pre-wrap';
 
     bubble.textContent = msg.text;
     wrapper.appendChild(bubble);
 
     if (msg.bookingCard) {
       const card = document.createElement('div');
-      card.className = 'mt-2 max-w-[90%] w-full bg-slate-900 border border-lime-400/50 rounded-2xl p-3.5 shadow-md';
+      card.className = 'mt-2 max-w-[90%] w-full bg-white border border-emerald-200 rounded-2xl p-3.5 shadow-sm';
       card.innerHTML = `
-        <div class="flex items-center justify-between gap-2 mb-2.5">
-          <div class="flex items-center gap-2 text-lime-300 font-bold text-xs">
-            <span class="w-5 h-5 rounded-full bg-lime-400 text-slate-950 flex items-center justify-center shrink-0">
+        <div class="flex items-center justify-between gap-2 mb-2.5 pb-2 border-b border-stone-100">
+          <div class="flex items-center gap-2 text-emerald-900 font-bold text-xs">
+            <span class="w-5 h-5 rounded-full bg-emerald-800 text-white flex items-center justify-center shrink-0">
               <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
               </svg>
             </span>
             Booking Confirmed
           </div>
-          <span class="text-[10px] font-bold uppercase tracking-wider text-orange-300 bg-orange-500/20 border border-orange-500/40 px-2 py-0.5 rounded-full">Synced to ${escapeHTML(gymInfo.ownerName)}</span>
+          <span class="text-[10px] font-semibold uppercase tracking-wider text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">Synced to ${escapeHTML(gymInfo.ownerName)}</span>
         </div>
-        <div class="grid grid-cols-2 gap-y-2 gap-x-3 text-xs text-slate-200">
-          <div><span class="text-slate-400 block text-[10px]">Full Name</span><span class="font-semibold text-white">${escapeHTML(msg.bookingCard.name)}</span></div>
-          <div><span class="text-slate-400 block text-[10px]">Phone</span><span class="font-semibold font-mono text-white">${escapeHTML(msg.bookingCard.phone)}</span></div>
-          <div><span class="text-slate-400 block text-[10px]">Visit Type</span><span class="font-semibold text-lime-300">${escapeHTML(msg.bookingCard.visitType)}</span></div>
-          <div><span class="text-slate-400 block text-[10px]">Fitness Goal</span><span class="font-semibold text-orange-300">${escapeHTML(msg.bookingCard.fitnessGoal)}</span></div>
-          <div><span class="text-slate-400 block text-[10px]">Body Fat %</span><span class="font-semibold text-cyan-300">${escapeHTML(msg.bookingCard.fatPercentage || 'Free BCA Scan')}</span></div>
-          <div><span class="text-slate-400 block text-[10px]">Date &amp; Time Slot</span><span class="font-bold text-white">${escapeHTML(msg.bookingCard.slot)}</span></div>
+        <div class="grid grid-cols-2 gap-y-2 gap-x-3 text-xs text-zinc-800">
+          <div><span class="text-stone-400 block text-[10px]">Full Name</span><span class="font-semibold text-zinc-900">${escapeHTML(msg.bookingCard.name)}</span></div>
+          <div><span class="text-stone-400 block text-[10px]">Phone</span><span class="font-semibold font-mono text-zinc-900">${escapeHTML(msg.bookingCard.phone)}</span></div>
+          <div><span class="text-stone-400 block text-[10px]">Visit Type</span><span class="font-semibold text-emerald-800">${escapeHTML(msg.bookingCard.visitType)}</span></div>
+          <div><span class="text-stone-400 block text-[10px]">Fitness Goal</span><span class="font-semibold text-zinc-900">${escapeHTML(msg.bookingCard.fitnessGoal)}</span></div>
+          <div><span class="text-stone-400 block text-[10px]">Body Fat %</span><span class="font-semibold text-stone-700">${escapeHTML(msg.bookingCard.fatPercentage || 'Free BCA Scan')}</span></div>
+          <div><span class="text-stone-400 block text-[10px]">Date &amp; Time Slot</span><span class="font-semibold text-zinc-900">${escapeHTML(msg.bookingCard.slot)}</span></div>
         </div>
       `;
       wrapper.appendChild(card);
     }
 
     const timeEl = document.createElement('span');
-    timeEl.className = 'text-[10px] text-slate-400 mt-1 px-1';
+    timeEl.className = 'text-[10px] text-stone-400 mt-1 px-1';
     timeEl.textContent = msg.timestamp || '';
     wrapper.appendChild(timeEl);
 
@@ -780,10 +694,10 @@ function renderChat() {
     const typingWrapper = document.createElement('div');
     typingWrapper.className = 'flex items-start';
     typingWrapper.innerHTML = `
-      <div class="bg-slate-800 border border-slate-700 rounded-2xl rounded-bl-sm px-4 py-3 shadow-sm flex items-center gap-1.5">
-        <span class="w-2 h-2 bg-lime-400 rounded-full typing-dot"></span>
-        <span class="w-2 h-2 bg-lime-400 rounded-full typing-dot"></span>
-        <span class="w-2 h-2 bg-lime-400 rounded-full typing-dot"></span>
+      <div class="bg-white border border-stone-200 rounded-2xl rounded-bl-sm px-4 py-3 shadow-sm flex items-center gap-1.5">
+        <span class="w-2 h-2 bg-zinc-700 rounded-full typing-dot"></span>
+        <span class="w-2 h-2 bg-zinc-700 rounded-full typing-dot"></span>
+        <span class="w-2 h-2 bg-zinc-700 rounded-full typing-dot"></span>
       </div>
     `;
     container.appendChild(typingWrapper);
@@ -830,9 +744,9 @@ function renderDashboard() {
 
   if (filtered.length === 0) {
     listEl.innerHTML = `
-      <div class="p-8 text-center text-slate-400 text-sm">
+      <div class="p-8 text-center text-stone-400 text-sm">
         ${totalLeads === 0
-          ? 'No leads yet. Try booking a Free Trial Pass in the AI Chat!'
+          ? 'No leads yet. Try booking a Free Trial Pass in the AI Reception chat!'
           : 'No leads match the current filter or search.'}
       </div>
     `;
@@ -844,14 +758,14 @@ function renderDashboard() {
   filtered.forEach(lead => {
     const isNewFlag = Boolean(lead.isNew ?? lead.new);
     const row = document.createElement('div');
-    row.className = `p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition ${isNewFlag ? 'bg-lime-400/5' : 'hover:bg-slate-800/40'}`;
+    row.className = `p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition ${isNewFlag ? 'bg-emerald-50/40' : 'hover:bg-stone-50'}`;
 
     const statusControlsHTML = statuses.map(statusName => {
       const active = lead.status === statusName;
-      let cls = 'bg-slate-800 text-slate-400 border-slate-700 hover:text-white';
-      if (active && statusName === 'New') cls = 'bg-orange-500 text-white border-orange-400';
-      if (active && statusName === 'Confirmed') cls = 'bg-lime-400 text-slate-950 border-lime-300';
-      if (active && statusName === 'Joined') cls = 'bg-emerald-500 text-slate-950 border-emerald-400';
+      let cls = 'bg-white text-stone-500 border-stone-200 hover:text-zinc-900';
+      if (active && statusName === 'New') cls = 'bg-amber-50 text-amber-800 border-amber-200';
+      if (active && statusName === 'Confirmed') cls = 'bg-emerald-50 text-emerald-800 border-emerald-200';
+      if (active && statusName === 'Joined') cls = 'bg-zinc-900 text-white border-zinc-900';
 
       return `
         <button
@@ -859,7 +773,7 @@ function renderDashboard() {
           data-action="set-status"
           data-status="${statusName}"
           data-id="${escapeHTML(lead.id)}"
-          class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${cls}"
+          class="px-2.5 py-1 rounded-md text-[11px] font-semibold border transition cursor-pointer ${cls}"
         >${statusName}</button>
       `;
     }).join('');
@@ -867,31 +781,31 @@ function renderDashboard() {
     row.innerHTML = `
       <div class="min-w-0 space-y-1.5">
         <div class="flex items-center flex-wrap gap-2">
-          <span class="font-bold text-sm text-white">${escapeHTML(lead.name)}</span>
-          ${isNewFlag ? '<span class="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide rounded-full bg-lime-400 text-slate-950 animate-pulse">Just booked</span>' : ''}
-          <span class="px-2 py-0.5 text-[10px] font-semibold rounded-md bg-slate-800 text-slate-300 border border-slate-700">${escapeHTML(lead.source || 'AI Reception')}</span>
-          <span class="px-2 py-0.5 text-[10px] font-semibold rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Fat %: ${escapeHTML(lead.fatPercentage || 'Free BCA Scan')}</span>
+          <span class="font-bold text-sm text-zinc-900">${escapeHTML(lead.name)}</span>
+          ${isNewFlag ? '<span class="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide rounded-full bg-emerald-800 text-white">Just booked</span>' : ''}
+          <span class="px-2 py-0.5 text-[10px] font-medium rounded-md bg-stone-100 text-stone-600 border border-stone-200">${escapeHTML(lead.source || 'AI Reception')}</span>
+          <span class="px-2 py-0.5 text-[10px] font-medium rounded-md bg-stone-100 text-stone-700 border border-stone-200">Fat %: ${escapeHTML(lead.fatPercentage || 'Free BCA Scan')}</span>
         </div>
-        <div class="flex items-center flex-wrap gap-x-2.5 gap-y-1 text-xs text-slate-300">
-          <span class="font-semibold text-lime-300">${escapeHTML(lead.visitType)}</span>
-          <span class="text-slate-600">•</span>
-          <span class="font-semibold text-orange-300">${escapeHTML(lead.fitnessGoal)}</span>
-          <span class="text-slate-600">•</span>
-          <span class="text-slate-200">${escapeHTML(lead.slot)}</span>
-          <span class="text-slate-600">•</span>
-          <span class="font-mono text-slate-400">${escapeHTML(lead.phone)}</span>
+        <div class="flex items-center flex-wrap gap-x-2.5 gap-y-1 text-xs text-stone-600">
+          <span class="font-semibold text-emerald-800">${escapeHTML(lead.visitType)}</span>
+          <span class="text-stone-300">•</span>
+          <span class="font-medium text-zinc-700">${escapeHTML(lead.fitnessGoal)}</span>
+          <span class="text-stone-300">•</span>
+          <span class="text-zinc-700">${escapeHTML(lead.slot)}</span>
+          <span class="text-stone-300">•</span>
+          <span class="font-mono text-stone-500">${escapeHTML(lead.phone)}</span>
         </div>
       </div>
 
       <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
-        <div class="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800" role="group" aria-label="Lead status">
+        <div class="flex items-center gap-1 bg-stone-50 p-1 rounded-lg border border-stone-200" role="group" aria-label="Lead status">
           ${statusControlsHTML}
         </div>
         <button
           type="button"
           data-action="delete-lead"
           data-id="${escapeHTML(lead.id)}"
-          class="p-2 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-xl transition cursor-pointer"
+          class="p-2 text-stone-400 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition cursor-pointer"
           title="Delete lead"
           aria-label="Delete lead"
         >
@@ -918,16 +832,16 @@ function renderBeginnerTraining() {
     const card = document.createElement('button');
     card.type = 'button';
     card.className = active
-      ? 'text-left rounded-xl p-3.5 border transition cursor-pointer bg-lime-400/10 border-lime-400 shadow-sm'
-      : 'text-left rounded-xl p-3.5 border transition cursor-pointer bg-slate-950/70 border-slate-800 hover:border-slate-600';
+      ? 'text-left rounded-xl p-3.5 border transition cursor-pointer bg-emerald-50/70 border-emerald-700 shadow-sm'
+      : 'text-left rounded-xl p-3.5 border transition cursor-pointer bg-stone-50 border-stone-200 hover:border-stone-400';
 
     card.innerHTML = `
       <div class="flex items-center justify-between gap-2 mb-1">
-        <span class="text-xs font-extrabold ${active ? 'text-lime-300' : 'text-cyan-300'}">${escapeHTML(z.zone)}</span>
-        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${active ? 'bg-lime-400 text-slate-950' : 'bg-slate-800 text-slate-300'}">${escapeHTML(z.label)}</span>
+        <span class="text-xs font-bold ${active ? 'text-emerald-900' : 'text-zinc-900'}">${escapeHTML(z.zone)}</span>
+        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${active ? 'bg-emerald-800 text-white' : 'bg-white text-stone-600 border border-stone-200'}">${escapeHTML(z.label)}</span>
       </div>
-      <p class="text-xs text-slate-300 leading-relaxed">${escapeHTML(z.guidance)}</p>
-      <p class="text-[11px] font-semibold text-orange-300 mt-2">Plan: ${escapeHTML(z.recommendedPlan)}</p>
+      <p class="text-xs text-stone-600 leading-relaxed">${escapeHTML(z.guidance)}</p>
+      <p class="text-[11px] font-semibold text-emerald-800 mt-2">Plan: ${escapeHTML(z.recommendedPlan)}</p>
     `;
     card.addEventListener('click', () => {
       selectedFatZone = z.zone;
@@ -941,21 +855,21 @@ function renderBeginnerTraining() {
 
   (data.days || []).forEach(dayObj => {
     const card = document.createElement('div');
-    card.className = 'bg-slate-900 rounded-2xl p-4 border border-slate-800 shadow-sm flex flex-col gap-3';
+    card.className = 'bg-white rounded-2xl p-4 border border-stone-200 shadow-sm flex flex-col gap-3';
     const exercisesHTML = (dayObj.exercises || []).map(ex => `
-      <li class="flex items-center justify-between gap-2 text-xs py-1.5 border-b border-slate-800/80 last:border-0">
-        <span class="text-slate-200 font-medium">${escapeHTML(ex.name)}</span>
-        <span class="text-[11px] font-mono text-lime-300 shrink-0">${escapeHTML(ex.setsReps)} • ${escapeHTML(ex.rest)}</span>
+      <li class="flex items-center justify-between gap-2 text-xs py-1.5 border-b border-stone-100 last:border-0">
+        <span class="text-zinc-800 font-medium">${escapeHTML(ex.name)}</span>
+        <span class="text-[11px] font-mono text-emerald-800 shrink-0">${escapeHTML(ex.setsReps)} • ${escapeHTML(ex.rest)}</span>
       </li>
     `).join('');
 
     card.innerHTML = `
       <div class="flex items-start justify-between gap-2">
         <div>
-          <h4 class="text-sm font-bold text-white font-display">${escapeHTML(dayObj.day)}</h4>
-          <p class="text-xs text-orange-300 font-semibold">${escapeHTML(dayObj.focus)}</p>
+          <h4 class="text-sm font-bold text-zinc-900 font-display">${escapeHTML(dayObj.day)}</h4>
+          <p class="text-xs text-stone-500 font-medium">${escapeHTML(dayObj.focus)}</p>
         </div>
-        <span class="text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700 px-2 py-1 rounded-lg shrink-0">${escapeHTML(dayObj.duration)}</span>
+        <span class="text-[10px] font-semibold bg-stone-100 text-stone-700 border border-stone-200 px-2 py-1 rounded-lg shrink-0">${escapeHTML(dayObj.duration)}</span>
       </div>
       <ul class="space-y-0.5">${exercisesHTML}</ul>
     `;
@@ -988,9 +902,7 @@ async function handleUserMessage(text) {
           message: trimmed,
           lang: currentLang,
           history: chatHistory.map(m => ({ role: m.role, text: m.text })),
-          pendingBooking: demoPendingBooking,
-          apiKey: aiConfig.apiKey || '',
-          model: aiConfig.model || 'gemini-2.5-flash'
+          pendingBooking: demoPendingBooking
         })
       });
       if (!res.ok) throw new Error(`Backend HTTP ${res.status}`);
@@ -1000,7 +912,7 @@ async function handleUserMessage(text) {
       const booked = data.bookedLead || null;
       chatHistory.push({
         role: 'model',
-        text: data.reply || `Your booking at ${gymInfo.gymName} is confirmed!`,
+        text: data.reply || `Your booking at ${gymInfo.gymName} is confirmed.`,
         timestamp: formatTimeNow(),
         bookingCard: booked
       });
@@ -1009,16 +921,15 @@ async function handleUserMessage(text) {
         const leadsRes = await fetch('./api/leads');
         if (leadsRes.ok) leads = await leadsRes.json();
         renderDashboard();
-        showToast('Lead Saved to H2 Database!', `${booked.name} • ${booked.visitType}`);
+        showToast('Lead Saved to H2 Database', `${booked.name} • ${booked.visitType}`);
       }
     } else {
-      const useGemini = Boolean(aiConfig.apiKey && aiConfig.apiKey.trim());
-      const rawReply = useGemini ? await callGeminiAPI(chatHistory) : await runStaticDemoEngine(trimmed);
+      const rawReply = await runStaticDemoEngine(trimmed);
       const { cleanText, bookingData } = extractBookingFromReply(rawReply);
 
       chatHistory.push({
         role: 'model',
-        text: cleanText || `Your booking at ${gymInfo.gymName} is confirmed!`,
+        text: cleanText || `Your booking at ${gymInfo.gymName} is confirmed.`,
         timestamp: formatTimeNow(),
         bookingCard: bookingData || null
       });
@@ -1033,22 +944,22 @@ async function handleUserMessage(text) {
           fitnessGoal: bookingData.fitnessGoal,
           fatPercentage: bookingData.fatPercentage || 'Free BCA Scan',
           slot: bookingData.slot,
-          source: useGemini ? 'Gemini AI' : 'AI Reception',
+          source: 'AI Reception',
           status: 'New',
           isNew: true
         };
         leads.unshift(newLead);
         renderDashboard();
-        showToast('New Lead Captured!', `${newLead.name} • ${newLead.visitType}`);
+        showToast('New Lead Captured', `${newLead.name} • ${newLead.visitType}`);
       }
     }
   } catch (err) {
     chatHistory.push({
       role: 'model',
-      text: `Connection error (${err.message}). Check your API key or backend status.`,
+      text: `Connection error (${err.message}). Please try again.`,
       timestamp: formatTimeNow()
     });
-    showToast('AI Connection Error', err.message, 'error');
+    showToast('Connection Error', err.message, 'error');
   } finally {
     isWaitingForAI = false;
     saveState();
@@ -1091,66 +1002,7 @@ function exportLeadsCSV() {
 }
 
 // =============================================================================
-// 5. CUSTOMIZE STUDIO FORM
-// =============================================================================
-function mountCustomizeForm(targetElement, isMobile = false) {
-  const template = document.getElementById('customize-form-template');
-  targetElement.innerHTML = '';
-  targetElement.appendChild(template.content.cloneNode(true));
-
-  const form = targetElement.querySelector('#gym-settings-form');
-  form.elements.gymName.value = gymInfo.gymName;
-  form.elements.ownerName.value = gymInfo.ownerName;
-  form.elements.location.value = gymInfo.location;
-  form.elements.trialFee.value = gymInfo.trialFee;
-  form.elements.timings.value = gymInfo.timings;
-  form.elements.facilities.value = gymInfo.facilities;
-  form.elements.plansText.value = gymInfo.plansText;
-  form.elements.geminiApiKey.value = aiConfig.apiKey || '';
-  form.elements.geminiModel.value = aiConfig.model || 'gemini-2.5-flash';
-
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const parsedFee = Number(form.elements.trialFee.value);
-    const updatedGym = {
-      gymName: form.elements.gymName.value.trim() || DEFAULT_GYM.gymName,
-      ownerName: form.elements.ownerName.value.trim() || DEFAULT_GYM.ownerName,
-      location: form.elements.location.value.trim() || DEFAULT_GYM.location,
-      trialFee: Number.isFinite(parsedFee) && parsedFee >= 0 ? parsedFee : 0,
-      timings: form.elements.timings.value.trim() || DEFAULT_GYM.timings,
-      facilities: form.elements.facilities.value.trim() || DEFAULT_GYM.facilities,
-      plansText: form.elements.plansText.value.trim() || DEFAULT_GYM.plansText
-    };
-    aiConfig = {
-      apiKey: form.elements.geminiApiKey.value.trim(),
-      model: form.elements.geminiModel.value
-    };
-
-    if (backendAvailable) {
-      const res = await fetch('./api/gym', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(updatedGym)
-      });
-      gymInfo = res.ok ? await res.json() : updatedGym;
-    } else {
-      gymInfo = updatedGym;
-    }
-
-    saveState();
-    renderGymHeaders();
-    renderLanguageUI();
-    closeDesktopModal();
-    if (isMobile) switchMobileTab('chat');
-    showToast(
-      'Studio Settings Updated',
-      backendAvailable ? 'Saved to Java H2 Database.' : 'Saved locally.'
-    );
-  });
-}
-
-// =============================================================================
-// 6. EVENT LISTENERS & NAVIGATION
+// 5. EVENT LISTENERS & NAVIGATION
 // =============================================================================
 document.getElementById('chat-form').addEventListener('submit', (e) => {
   e.preventDefault();
@@ -1243,8 +1095,8 @@ document.getElementById('booking-filters').addEventListener('click', (e) => {
   document.querySelectorAll('.filter-pill').forEach(btn => {
     const isActive = btn.dataset.filter === activeStatusFilter;
     btn.className = isActive
-      ? 'filter-pill px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer bg-lime-400 text-slate-950'
-      : 'filter-pill px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700';
+      ? 'filter-pill px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-zinc-900 text-white'
+      : 'filter-pill px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer bg-white text-stone-600 border border-stone-200 hover:bg-stone-100';
   });
   renderDashboard();
 });
@@ -1262,19 +1114,18 @@ const desktopTrainingBtn = document.getElementById('desktop-view-training-btn');
 const panelDashboard = document.getElementById('panel-dashboard');
 const panelTraining = document.getElementById('panel-training');
 const panelChat = document.getElementById('panel-chat');
-const panelCustomize = document.getElementById('panel-customize');
 
 function switchDesktopRightView(view) {
   desktopRightView = view;
   const isLeads = view === 'leads';
 
   desktopLeadsBtn.className = isLeads
-    ? 'desktop-right-tab py-2.5 px-4 rounded-xl text-xs font-extrabold transition cursor-pointer bg-lime-400 text-slate-950 shadow-sm flex items-center justify-center gap-2'
-    : 'desktop-right-tab py-2.5 px-4 rounded-xl text-xs font-bold transition cursor-pointer text-slate-300 hover:text-white flex items-center justify-center gap-2';
+    ? 'desktop-right-tab py-2.5 px-4 rounded-xl text-xs font-bold transition cursor-pointer bg-zinc-900 text-white shadow-sm flex items-center justify-center gap-2'
+    : 'desktop-right-tab py-2.5 px-4 rounded-xl text-xs font-semibold transition cursor-pointer text-stone-600 hover:text-zinc-900 flex items-center justify-center gap-2';
 
   desktopTrainingBtn.className = !isLeads
-    ? 'desktop-right-tab py-2.5 px-4 rounded-xl text-xs font-extrabold transition cursor-pointer bg-lime-400 text-slate-950 shadow-sm flex items-center justify-center gap-2'
-    : 'desktop-right-tab py-2.5 px-4 rounded-xl text-xs font-bold transition cursor-pointer text-slate-300 hover:text-white flex items-center justify-center gap-2';
+    ? 'desktop-right-tab py-2.5 px-4 rounded-xl text-xs font-bold transition cursor-pointer bg-zinc-900 text-white shadow-sm flex items-center justify-center gap-2'
+    : 'desktop-right-tab py-2.5 px-4 rounded-xl text-xs font-semibold transition cursor-pointer text-stone-600 hover:text-zinc-900 flex items-center justify-center gap-2';
 
   panelDashboard.classList.toggle('lg:flex', isLeads);
   panelDashboard.classList.toggle('lg:hidden', !isLeads);
@@ -1285,16 +1136,16 @@ function switchDesktopRightView(view) {
 desktopLeadsBtn.addEventListener('click', () => switchDesktopRightView('leads'));
 desktopTrainingBtn.addEventListener('click', () => switchDesktopRightView('training'));
 
-// Mobile Tab Switcher
+// Mobile Tab Switcher (3 Clean Non-Editable Tabs)
 const mobileTabs = document.querySelectorAll('.mobile-tab-btn');
 
 function switchMobileTab(target) {
   mobileTabs.forEach(t => {
     const active = t.dataset.tab === target;
-    t.classList.toggle('bg-lime-400', active);
-    t.classList.toggle('text-slate-950', active);
+    t.classList.toggle('bg-white', active);
+    t.classList.toggle('text-zinc-900', active);
     t.classList.toggle('shadow-sm', active);
-    t.classList.toggle('text-slate-300', !active);
+    t.classList.toggle('text-stone-600', !active);
   });
 
   panelChat.classList.toggle('hidden', target !== 'chat');
@@ -1303,49 +1154,19 @@ function switchMobileTab(target) {
   panelDashboard.classList.toggle('hidden', target !== 'dashboard');
   panelTraining.classList.toggle('hidden', target !== 'training');
   panelTraining.classList.toggle('flex', target === 'training');
-
-  if (target === 'customize') {
-    panelCustomize.classList.remove('hidden');
-    mountCustomizeForm(document.getElementById('customize-form-mobile-slot'), true);
-  } else {
-    panelCustomize.classList.add('hidden');
-  }
 }
 
 mobileTabs.forEach(tab => {
   tab.addEventListener('click', () => switchMobileTab(tab.dataset.tab));
 });
 
-// Desktop Customize Modal
-const modal = document.getElementById('customize-modal');
-function openDesktopModal() {
-  mountCustomizeForm(document.getElementById('customize-form-modal-slot'), false);
-  modal.classList.remove('hidden');
-  modal.classList.add('flex');
-}
-
-function closeDesktopModal() {
-  modal.classList.add('hidden');
-  modal.classList.remove('flex');
-}
-
-document.getElementById('desktop-customize-btn').addEventListener('click', openDesktopModal);
-document.getElementById('ai-mode-badge').addEventListener('click', openDesktopModal);
-document.getElementById('close-modal-btn').addEventListener('click', closeDesktopModal);
-modal.addEventListener('click', (e) => {
-  if (e.target === modal) closeDesktopModal();
-});
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeDesktopModal();
-});
-
-// Reset Demo button
+// Reset Chat / Demo button
 document.getElementById('reset-demo-btn').addEventListener('click', async () => {
   if (backendAvailable) {
     await fetch('./api/demo/reset', { method: 'POST' });
     await syncFromJavaBackend();
   } else {
-    gymInfo = JSON.parse(JSON.stringify(DEFAULT_GYM));
+    gymInfo = Object.assign({}, LOCKED_GYM);
     leads = JSON.parse(JSON.stringify(DEFAULT_LEADS));
   }
 
@@ -1357,8 +1178,8 @@ document.getElementById('reset-demo-btn').addEventListener('click', async () => 
   document.querySelectorAll('.filter-pill').forEach(btn => {
     const isAll = btn.dataset.filter === 'All';
     btn.className = isAll
-      ? 'filter-pill px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer bg-lime-400 text-slate-950'
-      : 'filter-pill px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700';
+      ? 'filter-pill px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-zinc-900 text-white'
+      : 'filter-pill px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer bg-white text-stone-600 border border-stone-200 hover:bg-stone-100';
   });
 
   saveState();
@@ -1367,11 +1188,11 @@ document.getElementById('reset-demo-btn').addEventListener('click', async () => 
   renderChat();
   renderDashboard();
   renderBeginnerTraining();
-  showToast('Demo Reset', `Restored default ${gymInfo.gymName} data.`);
+  showToast('Demo Reset', `Restored default ${gymInfo.gymName} session.`);
 });
 
 // =============================================================================
-// 7. INITIALIZE APP
+// 6. INITIALIZE APP
 // =============================================================================
 async function initApp() {
   switchDesktopRightView('leads');
@@ -1391,7 +1212,6 @@ async function initApp() {
     renderBeginnerTraining();
   } else {
     renderBackendBadge();
-    renderAIModeBadge();
   }
 }
 

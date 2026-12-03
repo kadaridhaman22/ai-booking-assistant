@@ -23,9 +23,9 @@ A full-stack **Java 17 + Spring Boot 3.5 + H2 SQL** gym reception and lead-manag
 - **Real-Time Owner Leads Dashboard**
   - Summary KPI cards: **Total Leads**, **Free Trials Booked**, **PT Inquiries**, and **Confirmed Visits**.
   - Lead cards display Name, Phone, Visit Type, Fitness Goal, Body Fat % (`Fat %`), and Slot, with one-tap **`New` / `Confirmed` / `Joined`** status controls, search, status filters, and **Export CSV**.
-- **White-Label Studio Customizer & Dual AI Mode**
-  - Edit Studio Name, Owner Name, Location, Trial Fee, Timings, Facilities, and Plans live from **Customize Studio**.
-  - Works out of the box with the built-in **Smart Concierge**, or plug in a **Google Gemini API key** (`gemini-2.5-flash`, `gemini-3-flash-preview`, `gemini-2.0-flash`) via the UI or `GEMINI_API_KEY` environment variable.
+- **Locked Studio Identity & Classic Textured Design**
+  - Studio branding (**Tiger Fitness** / **Owner: Dhaman**), location, timings, and plans are read-only so shared demo links cannot be altered by visitors.
+  - Classic warm alabaster textured UI with deep charcoal & forest-emerald accents, mobile tabs (`AI Reception`, `Leads`, `Training`), and optional `GEMINI_API_KEY` server environment support.
 
 ---
 
@@ -79,7 +79,7 @@ ai-booking-assistant/
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | `GET` | `/api/health` | Backend health & status check |
-| `GET` / `PUT` | `/api/gym` | Fetch or update studio profile & pricing |
+| `GET` | `/api/gym` | Fetch locked studio profile & pricing (read-only) |
 | `GET` / `POST` | `/api/leads` | List all leads or create a new lead |
 | `GET` | `/api/leads/stats` | Real-time KPI summary counts |
 | `PATCH` | `/api/leads/{id}/status` | Update lead status (`New`, `Confirmed`, `Joined`) |
