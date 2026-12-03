@@ -2,27 +2,28 @@
 // 1. DEFAULT DATA & STATE MANAGEMENT (with localStorage persistence)
 // =============================================================================
 const STORAGE_KEYS = {
-  GYM: 'ironpulse_demo_gym_v1',
-  BOOKINGS: 'ironpulse_demo_bookings_v1',
-  CHAT: 'ironpulse_demo_chat_v1',
-  AI_CONFIG: 'ironpulse_demo_ai_config_v1',
-  DEMO_PENDING: 'ironpulse_demo_pending_booking_v1'
+  GYM: 'ironcore_fitness_gym_v1',
+  LEADS: 'ironcore_fitness_leads_v1',
+  CHAT: 'ironcore_fitness_chat_v1',
+  LANG: 'ironcore_fitness_lang_v1',
+  AI_CONFIG: 'ironcore_fitness_ai_config_v1',
+  DEMO_PENDING: 'ironcore_fitness_pending_booking_v1'
 };
 
 const DEFAULT_GYM = {
-  gymName: 'IronPulse Fitness & Performance',
-  coachName: 'Coach Vikram Rathore, ACE',
-  location: 'Subedari, Hanamkonda, Telangana',
-  timings: 'Mon–Sat: 5:30 AM – 10:00 PM | Sun: 6:30 AM – 1:00 PM',
+  gymName: 'IronCore Fitness',
+  coachName: 'Head Coach Vikram • ACE Certified',
+  location: 'Main Road, Hanamkonda, Telangana',
+  timings: 'Mon–Sat: 5:30 AM – 10:00 PM | Sun: 7:00 AM – 2:00 PM',
+  facilities: 'Strength & Free Weights, Cardio Zone, CrossFit/Functional Area, Certified Trainers, Lockers & Shower',
   trialFee: 0,
   plansText: [
-    'Free 1-Day Gym Trial & Body Assessment: ₹0',
-    '1-Day Walk-In Guest Pass: ₹250',
-    'Monthly Standard Membership: ₹1,800 / month',
-    'Quarterly Transformation Pack (3 Months): ₹4,800',
-    'Annual Pro Membership (12 Months): ₹14,999',
-    'Personal Training (12 Sessions): ₹7,500 / month',
-    'Group Classes (HIIT / Zumba / CrossFit): ₹2,200 / month'
+    'Monthly: ₹1,500',
+    'Quarterly: ₹4,000',
+    'Half-Yearly: ₹7,500',
+    'Annual: ₹12,000',
+    'Personal Training Add-on (12 Sessions): ₹5,000 / month',
+    'Personal Training Pro Add-on (24 Sessions): ₹8,500 / month'
   ].join('\n')
 };
 
@@ -31,49 +32,83 @@ const DEFAULT_AI_CONFIG = {
   model: 'gemini-2.5-flash'
 };
 
-const DEFAULT_BOOKINGS = [
+const DEFAULT_LEADS = [
   {
-    id: 'bk-101',
+    id: 'lead-101',
     name: 'Karthik Rao',
     phone: '9848012345',
-    service: 'Personal Training Trial',
-    slot: 'Tomorrow 6:30 AM',
-    source: 'AI Concierge',
+    visitType: 'Free Trial Pass',
+    fitnessGoal: 'Muscle Gain',
+    slot: 'Tomorrow 6:30 AM (Morning)',
+    source: 'AI Reception',
     status: 'Confirmed',
-    estValue: 7500,
-    afterHours: true,
     isNew: false
   },
   {
-    id: 'bk-102',
+    id: 'lead-102',
     name: 'Sneha Verma',
     phone: '9177098765',
-    service: 'HIIT & Zumba Class',
-    slot: 'Tomorrow 6:00 PM',
-    source: 'AI Concierge',
-    status: 'Confirmed',
-    estValue: 2200,
-    afterHours: true,
+    visitType: 'Personal Training Demo',
+    fitnessGoal: 'Weight Loss',
+    slot: 'Tomorrow 6:30 PM (Evening)',
+    source: 'AI Reception',
+    status: 'New',
     isNew: false
   },
   {
-    id: 'bk-103',
+    id: 'lead-103',
     name: 'Arjun Reddy',
     phone: '9000112233',
-    service: 'Quarterly Transformation Pack',
-    slot: 'Today 7:00 AM',
-    source: 'AI Concierge',
-    status: 'Checked-In',
-    estValue: 4800,
-    afterHours: false,
+    visitType: 'Gym Tour & Membership',
+    fitnessGoal: 'Strength',
+    slot: 'Today 7:00 AM (Morning)',
+    source: 'AI Reception',
+    status: 'Joined',
     isNew: false
   }
 ];
 
-function getInitialWelcomeMessage(gym) {
+const QUICK_REPLIES = {
+  en: [
+    'Book a Free Trial',
+    'Personal Training Intro',
+    'Membership Plans & Pricing',
+    'Gym Timings & Facilities'
+  ],
+  te: [
+    'ఫ్రీ ట్రయల్ బుక్ చేయండి',
+    'పర్సనల్ ట్రైనర్ వివరాలు',
+    'మెంబర్‌షిప్ ప్లాన్స్ & ఫీజులు',
+    'జిమ్ సమయాలు & సౌకర్యాలు'
+  ]
+};
+
+const UI_TEXT = {
+  en: {
+    status: 'Online 24/7 • EN & తెలుగు',
+    quickLabel: 'Quick actions (tap to send):',
+    placeholder: 'Ask about plans, timings, or book a free trial...'
+  },
+  te: {
+    status: 'ఆన్‌లైన్ 24/7 • తెలుగు & EN',
+    quickLabel: 'త్వరిత ఎంపికలు (ట్యాప్ చేయండి):',
+    placeholder: 'ప్లాన్స్, సమయాలు అడగండి లేదా ఫ్రీ ట్రయల్ బుక్ చేయండి...'
+  }
+};
+
+function getInitialWelcomeMessage(gym, lang = 'en') {
+  if (lang === 'te') {
+    return {
+      role: 'model',
+      isWelcome: true,
+      text: `నమస్తే! ${gym.gymName} (${gym.location}) కు స్వాగతం. నేను మీ 24/7 AI జిమ్ రిసెప్షనిస్ట్‌ను. మెంబర్‌షిప్ ప్లాన్స్, పర్సనల్ ట్రైనర్ వివరాలు అడగండి లేదా ఫ్రీ ట్రయల్ బుక్ చేసుకోండి!`,
+      timestamp: formatTimeNow()
+    };
+  }
   return {
     role: 'model',
-    text: `Hey there! Welcome to ${gym.gymName} (${gym.location}). I'm your 24/7 AI Gym Concierge. Ask about memberships, personal training, or book a free trial—మీరు తెలుగులో కూడా అడగవచ్చు!`,
+    isWelcome: true,
+    text: `Welcome to ${gym.gymName} (${gym.location})! I'm your 24/7 AI Receptionist. Ask about membership plans, personal training, timings, or book a Free Trial Pass in seconds—మీరు తెలుగులో కూడా అడగవచ్చు!`,
     timestamp: formatTimeNow()
   };
 }
@@ -87,15 +122,19 @@ function loadFromStorage(key, fallback) {
   }
 }
 
+let currentLang = loadFromStorage(STORAGE_KEYS.LANG, 'en');
+if (currentLang !== 'en' && currentLang !== 'te') currentLang = 'en';
+
 let gymInfo = loadFromStorage(STORAGE_KEYS.GYM, DEFAULT_GYM);
 let aiConfig = loadFromStorage(STORAGE_KEYS.AI_CONFIG, DEFAULT_AI_CONFIG);
-let bookings = loadFromStorage(STORAGE_KEYS.BOOKINGS, DEFAULT_BOOKINGS);
-let chatHistory = loadFromStorage(STORAGE_KEYS.CHAT, [getInitialWelcomeMessage(gymInfo)]);
+let leads = loadFromStorage(STORAGE_KEYS.LEADS, DEFAULT_LEADS);
+let chatHistory = loadFromStorage(STORAGE_KEYS.CHAT, [getInitialWelcomeMessage(gymInfo, currentLang)]);
 let demoPendingBooking = loadFromStorage(STORAGE_KEYS.DEMO_PENDING, {
   active: false,
   name: '',
   phone: '',
-  service: '',
+  visitType: '',
+  fitnessGoal: '',
   slot: ''
 });
 
@@ -107,8 +146,9 @@ function saveState() {
   try {
     localStorage.setItem(STORAGE_KEYS.GYM, JSON.stringify(gymInfo));
     localStorage.setItem(STORAGE_KEYS.AI_CONFIG, JSON.stringify(aiConfig));
-    localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(bookings));
+    localStorage.setItem(STORAGE_KEYS.LEADS, JSON.stringify(leads));
     localStorage.setItem(STORAGE_KEYS.CHAT, JSON.stringify(chatHistory));
+    localStorage.setItem(STORAGE_KEYS.LANG, JSON.stringify(currentLang));
     localStorage.setItem(STORAGE_KEYS.DEMO_PENDING, JSON.stringify(demoPendingBooking));
   } catch {
     // Ignore storage quota errors in restricted environments
@@ -119,49 +159,40 @@ function formatTimeNow() {
   return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
-function isCurrentlyAfterHours(date = new Date()) {
-  const day = date.getDay(); // 0 = Sun
-  const minutes = date.getHours() * 60 + date.getMinutes();
-  if (day === 0) {
-    // Sun: 6:30 AM (390) - 1:00 PM (780)
-    return minutes < 390 || minutes > 780;
-  }
-  // Mon-Sat: 5:30 AM (330) - 10:00 PM (1320)
-  return minutes < 330 || minutes > 1320;
-}
-
 // =============================================================================
-// 2. GEMINI API INTEGRATION (with Exponential Backoff) + SMART DEMO FALLBACK
+// 2. GEMINI API INTEGRATION + BILINGUAL SMART DEMO ENGINE
 // =============================================================================
 function buildSystemPrompt() {
   const trialText = Number(gymInfo.trialFee) === 0
-    ? '₹0 (Free 1-Day Trial)'
+    ? '₹0 (1-Day Free Trial Pass)'
     : `₹${gymInfo.trialFee}`;
 
-  return `You are the energetic, professional 24/7 AI Gym Concierge for ${gymInfo.gymName}.
-Gym Details:
-- Gym Name: ${gymInfo.gymName}
+  return `You are the energetic, professional 24/7 AI Receptionist for ${gymInfo.gymName}.
+Gym & Studio Details:
+- Studio Name: ${gymInfo.gymName}
 - Head Coach: ${gymInfo.coachName}
 - Location: ${gymInfo.location}
 - Timings: ${gymInfo.timings}
-- Trial / Day Pass Fee: ${trialText}
-- Memberships, Classes & Pricing:
+- Facilities: ${gymInfo.facilities}
+- Free Trial Pass: ${trialText}
+- Membership Plans & Pricing:
 ${gymInfo.plansText}
 
 Strict Rules:
-1. Reply warmly, energetically, and concisely (2 to 4 short sentences max).
-2. Always match the visitor's language: English, Telugu script (తెలుగు), or Romanized Telugu (Tenglish).
-3. Answer questions about timings, membership fees, personal training, classes, and location STRICTLY using the Gym Details above.
-4. NEVER give medical diagnoses or prescribe supplements/steroids. Recommend a fitness assessment with ${gymInfo.coachName} for personalized workout or nutrition guidance.
-5. TRIAL & SESSION BOOKING FLOW:
-   To book a trial, gym tour, class, or PT consultation, you must collect ALL 4 details:
-   - Visitor Name
+1. Reply energetically, clearly, and concisely (2 to 4 short sentences max).
+2. Preferred UI language is ${currentLang === 'te' ? 'Telugu (తెలుగు)' : 'English'}, and always match the visitor's language: English, Telugu script (తెలుగు), or Romanized Telugu (Tenglish).
+3. Answer questions about timings, facilities, membership pricing, and personal training STRICTLY using the Studio Details above.
+4. NEVER give medical diagnoses or prescribe supplements/substances. Recommend an in-person fitness assessment with ${gymInfo.coachName} for tailored training advice.
+5. AUTOMATED BOOKING FLOW:
+   To book a visit, you MUST collect ALL 5 details from the visitor:
+   - Full Name
    - 10-digit Phone Number
-   - Program / Pass Type (e.g. Free Trial, Monthly Membership, Personal Training, HIIT/Zumba)
-   - Preferred Day & Time
-   If any of the 4 details are missing, politely ask only for the missing details.
-6. ONCE ALL 4 DETAILS ARE PROVIDED, confirm the booking enthusiastically in your reply AND append this exact hidden machine-readable block at the very end (no extra text after it):
-[BOOKING_JSON]{"name":"Visitor Name","phone":"10-digit phone","service":"Program / Pass Type","slot":"Day & Time"}[/BOOKING_JSON]`;
+   - Visit Type (Free Trial Pass / Personal Training Demo / Gym Tour & Membership)
+   - Fitness Goal (Weight Loss / Muscle Gain / General Fitness / Strength)
+   - Preferred Date & Time Slot (Morning / Evening slot)
+   If any of the 5 details are missing, politely ask only for the missing details.
+6. ONCE ALL 5 DETAILS ARE PROVIDED, confirm the booking enthusiastically AND append this exact hidden machine-readable block at the very end (no extra text after it):
+[BOOKING_JSON]{"name":"Full Name","phone":"10-digit phone","visitType":"Visit Type","fitnessGoal":"Fitness Goal","slot":"Date & Time Slot"}[/BOOKING_JSON]`;
 }
 
 async function callGeminiAPI(conversationMessages) {
@@ -219,56 +250,66 @@ async function callGeminiAPI(conversationMessages) {
   }
 }
 
-// Built-in Smart Demo Engine so visitors can test the full booking flow without an API key
-function detectTelugu(text) {
-  return /[\u0C00-\u0C7F]/.test(text) || /\b(entha|enta|ekkada|timings|ela|cheppandi|book chey|naku)\b/i.test(text);
+function shouldReplyInTelugu(text) {
+  if (/[\u0C00-\u0C7F]/.test(text)) return true;
+  if (/\b(entha|enta|ekkada|cheppandi|book chey|naku|kavalsindi|samayalu|feesu)\b/i.test(text)) return true;
+  return currentLang === 'te';
 }
 
 function extractBookingEntities(text) {
   const found = {};
+  const lower = text.toLowerCase();
 
-  // 10-digit Indian mobile number (with optional +91 / spaces / dashes)
+  // 1. 10-digit Phone Number
   const phoneMatch = text.replace(/[\s-]/g, '').match(/(?:\+?91)?([6-9]\d{9})/);
   if (phoneMatch) {
     found.phone = phoneMatch[1];
   }
 
-  // Time slot extraction
-  const slotMatch = text.match(/\b((?:today|tomorrow|mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)?\s*\d{1,2}(?::\d{2})?\s*(?:am|pm)|(?:today|tomorrow)\s*(?:morning|evening|afternoon)?)\b/i);
+  // 2. Visit Type
+  if (lower.includes('personal training') || lower.includes('pt demo') || /\bpt\b/.test(lower) || text.includes('పర్సనల్ ట్రైనర్')) {
+    found.visitType = 'Personal Training Demo';
+  } else if (lower.includes('tour') || lower.includes('membership') || text.includes('మెంబర్‌షిప్')) {
+    found.visitType = 'Gym Tour & Membership';
+  } else if (lower.includes('trial') || text.includes('ట్రయల్')) {
+    found.visitType = 'Free Trial Pass';
+  }
+
+  // 3. Fitness Goal
+  if (lower.includes('weight loss') || lower.includes('fat loss') || lower.includes('slim') || text.includes('బరువు తగ్గ')) {
+    found.fitnessGoal = 'Weight Loss';
+  } else if (lower.includes('muscle') || lower.includes('bulk') || lower.includes('bodybuild') || text.includes('మజిల్')) {
+    found.fitnessGoal = 'Muscle Gain';
+  } else if (lower.includes('strength') || lower.includes('power') || text.includes('స్ట్రెంగ్త్')) {
+    found.fitnessGoal = 'Strength';
+  } else if (lower.includes('general fitness') || lower.includes('stamina') || lower.includes('cardio') || lower.includes('fitness') || text.includes('ఫిట్‌నెస్')) {
+    found.fitnessGoal = 'General Fitness';
+  }
+
+  // 4. Date & Time Slot (Morning / Evening slots)
+  const slotRegex = /\b((?:today|tomorrow|mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)?\s*(?:\d{1,2}(?::\d{2})?\s*(?:am|pm)|morning|evening|afternoon)(?:\s*\((?:morning|evening)\))?)\b/i;
+  const slotMatch = text.match(slotRegex);
   if (slotMatch && slotMatch[1].trim().length >= 3) {
-    found.slot = slotMatch[1].trim().replace(/\s+/g, ' ');
+    let slotVal = slotMatch[1].trim().replace(/\s+/g, ' ');
+    if (/am/i.test(slotVal) && !/morning/i.test(slotVal)) slotVal += ' (Morning)';
+    if (/pm/i.test(slotVal) && !/evening|afternoon/i.test(slotVal)) slotVal += ' (Evening)';
+    found.slot = slotVal.charAt(0).toUpperCase() + slotVal.slice(1);
+  } else if (text.includes('ఉదయం') || text.includes('సాయంత్రం')) {
+    found.slot = text.includes('ఉదయం') ? 'Tomorrow 7:00 AM (Morning)' : 'Tomorrow 6:30 PM (Evening)';
   }
 
-  // Service / Program extraction
-  const lower = text.toLowerCase();
-  if (lower.includes('personal training') || /\bpt\b/.test(lower) || lower.includes('trainer')) {
-    found.service = 'Personal Training Trial';
-  } else if (lower.includes('hiit') || lower.includes('zumba') || lower.includes('crossfit') || lower.includes('group')) {
-    found.service = 'Group Classes (HIIT / Zumba)';
-  } else if (lower.includes('annual') || lower.includes('year')) {
-    found.service = 'Annual Pro Membership';
-  } else if (lower.includes('quarter') || lower.includes('3 month')) {
-    found.service = 'Quarterly Transformation Pack';
-  } else if (lower.includes('monthly') || lower.includes('membership')) {
-    found.service = 'Monthly Standard Membership';
-  } else if (lower.includes('day pass') || lower.includes('guest pass')) {
-    found.service = '1-Day Guest Pass';
-  } else if (lower.includes('trial') || lower.includes('assessment') || lower.includes('tour')) {
-    found.service = 'Free 1-Day Gym Trial';
-  }
-
-  // Name extraction (explicit or clean residual name when booking is active)
-  const namePattern = text.match(/(?:my name is|i am|i'm|name[:\s]+)\s*([a-zA-Z][a-zA-Z\s]{1,30})/i);
+  // 5. Full Name
+  const namePattern = text.match(/(?:my name is|i am|i'm|name[:\s]+)\s*([a-zA-Z][a-zA-Z\s]{1,35})/i);
   if (namePattern) {
-    found.name = namePattern[1].trim().replace(/\b(and|phone|my|number|is|book|trial|for)\b.*$/i, '').trim();
+    found.name = namePattern[1].trim().replace(/\b(and|phone|my|number|is|for|goal|slot)\b.*$/i, '').trim();
   } else if (demoPendingBooking.active && !demoPendingBooking.name) {
-    const cleaned = text
+    let cleaned = text
       .replace(/(?:\+?91)?[\s-]*[6-9]\d{9}/g, '')
       .replace(slotMatch ? slotMatch[0] : '', '')
-      .replace(/\b(book|free|trial|pass|membership|pt|hiit|zumba|for|at|on|my|phone|number|name|is)\b/gi, '')
+      .replace(/\b(book|free|trial|pass|personal|training|demo|gym|tour|membership|weight|loss|muscle|gain|general|fitness|strength|morning|evening|slot|for|at|on|my|phone|number|name|is|a)\b/gi, '')
       .replace(/[,.\-]+/g, ' ')
       .trim();
-    if (cleaned.length >= 2 && cleaned.length <= 32 && /^[a-zA-Z\s]+$/.test(cleaned)) {
+    if (cleaned.length >= 2 && cleaned.length <= 36 && /^[a-zA-Z\s]+$/.test(cleaned)) {
       found.name = cleaned
         .split(/\s+/)
         .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
@@ -280,110 +321,147 @@ function extractBookingEntities(text) {
 }
 
 async function runSmartDemoEngine(userText) {
-  await new Promise(res => setTimeout(res, 650));
+  await new Promise(res => setTimeout(res, 550));
 
   const lower = userText.toLowerCase();
-  const isTe = detectTelugu(userText);
+  const isTe = shouldReplyInTelugu(userText);
   const entities = extractBookingEntities(userText);
+
+  const isPlansQuery =
+    lower.includes('plan') || lower.includes('price') || lower.includes('pricing') ||
+    lower.includes('fee') || lower.includes('cost') || lower.includes('monthly') ||
+    lower.includes('quarterly') || lower.includes('annual') ||
+    userText.includes('ప్లాన్స్') || userText.includes('ఫీజులు');
+
+  const isTimingsQuery =
+    lower.includes('timing') || lower.includes('facilit') || lower.includes('hour') ||
+    lower.includes('open') || lower.includes('equipment') || lower.includes('locker') ||
+    userText.includes('సమయాలు') || userText.includes('సౌకర్యాలు');
+
+  const isPTQuery =
+    (lower.includes('personal training') || lower.includes('pt intro') || userText.includes('పర్సనల్ ట్రైనర్')) &&
+    !demoPendingBooking.active &&
+    !lower.includes('book');
 
   const wantsToBook =
     demoPendingBooking.active ||
-    /\b(book|schedule|reserve|join|sign up|trial|visit|appointment)\b/i.test(userText) ||
+    lower.includes('book') || lower.includes('trial') || lower.includes('schedule') ||
+    lower.includes('visit') || lower.includes('join') ||
+    userText.includes('బుక్') || userText.includes('ట్రయల్') ||
     Boolean(entities.phone);
+
+  // Handle explicit FAQ chips first when not mid-booking
+  if (!demoPendingBooking.active && isPlansQuery) {
+    return isTe
+      ? `${gymInfo.gymName} మెంబర్‌షిప్ ప్లాన్స్:\n• Monthly: ₹1,500\n• Quarterly: ₹4,000\n• Half-Yearly: ₹7,500\n• Annual: ₹12,000\n• పర్సనల్ ట్రైనర్ (PT Add-on): ₹5,000/నెల నుండి.\nఫ్రీ ట్రయల్ పాస్ బుక్ చేయాలంటే మీ పూర్తి పేరు మరియు ఫోన్ నంబర్ చెప్పండి!`
+      : `${gymInfo.gymName} Membership Plans:\n• Monthly: ₹1,500\n• Quarterly: ₹4,000\n• Half-Yearly: ₹7,500\n• Annual: ₹12,000\n• Personal Training add-ons from ₹5,000/month.\nWant to book a Free Trial Pass or Gym Tour?`;
+  }
+
+  if (!demoPendingBooking.active && isTimingsQuery) {
+    return isTe
+      ? `${gymInfo.gymName} సమయాలు: సోమ–శని ఉదయం 5:30 AM – రాత్రి 10:00 PM | ఆదివారం 7:00 AM – 2:00 PM.\nసౌకర్యాలు: స్ట్రెంగ్త్ & ఫ్రీ వెయిట్స్, కార్డియో జోన్, క్రాస్‌ఫిట్/ఫంక్షనల్ ఏరియా, సర్టిఫైడ్ ట్రైనర్లు, లాకర్స్ & షవర్. జిమ్ టూర్ బుక్ చేయాలా?`
+      : `We're open Mon–Sat: 5:30 AM – 10:00 PM and Sun: 7:00 AM – 2:00 PM at ${gymInfo.location}.\nFacilities: Strength & Free Weights, Cardio Zone, CrossFit/Functional Area, Certified Trainers, plus Lockers & Shower. Ready to book a Free Trial?`;
+  }
+
+  if (!demoPendingBooking.active && isPTQuery) {
+    return isTe
+      ? `${gymInfo.coachName} ఆధ్వర్యంలో 1-on-1 Personal Training (₹5,000/నెల నుండి) Weight Loss, Muscle Gain & Strength కోసం అందుబాటులో ఉంది. మీకు Personal Training Demo సెషన్ బుక్ చేయాలా?`
+      : `Our 1-on-1 Personal Training programs (starting ₹5,000/month add-on) are led by ${gymInfo.coachName} for Weight Loss, Muscle Gain, and Strength. Would you like to book a Personal Training Demo?`;
+  }
 
   if (wantsToBook) {
     demoPendingBooking.active = true;
     if (entities.name) demoPendingBooking.name = entities.name;
     if (entities.phone) demoPendingBooking.phone = entities.phone;
-    if (entities.service) demoPendingBooking.service = entities.service;
+    if (entities.visitType) demoPendingBooking.visitType = entities.visitType;
+    if (entities.fitnessGoal) demoPendingBooking.fitnessGoal = entities.fitnessGoal;
     if (entities.slot) demoPendingBooking.slot = entities.slot;
 
-    // Default service if user said "book" without naming a specific plan yet
-    if (!demoPendingBooking.service && /\b(trial|gym|visit)\b/i.test(userText)) {
-      demoPendingBooking.service = 'Free 1-Day Gym Trial';
+    // Default visitType if user tapped "Book a Free Trial"
+    if (!demoPendingBooking.visitType && (lower.includes('free trial') || userText.includes('ఫ్రీ ట్రయల్'))) {
+      demoPendingBooking.visitType = 'Free Trial Pass';
     }
 
-    const missing = [];
-    if (!demoPendingBooking.name) missing.push(isTe ? 'మీ పేరు (Name)' : 'your full name');
-    if (!demoPendingBooking.phone) missing.push(isTe ? '10-అంకెల ఫోన్ నంబర్ (10-digit phone)' : 'your 10-digit phone number');
-    if (!demoPendingBooking.service) missing.push(isTe ? 'ప్లాన్ / ట్రయల్ రకం (Program or Free Trial)' : 'the program or pass type (e.g., Free Trial, PT, Monthly)');
-    if (!demoPendingBooking.slot) missing.push(isTe ? 'రోజు & సమయం (Preferred day & time)' : 'your preferred day & time');
+    const missingEn = [];
+    const missingTe = [];
+    if (!demoPendingBooking.name) {
+      missingEn.push('your Full Name');
+      missingTe.push('మీ పూర్తి పేరు');
+    }
+    if (!demoPendingBooking.phone) {
+      missingEn.push('your 10-digit Phone Number');
+      missingTe.push('10-అంకెల ఫోన్ నంబర్');
+    }
+    if (!demoPendingBooking.visitType) {
+      missingEn.push('Visit Type (Free Trial Pass, Personal Training Demo, or Gym Tour & Membership)');
+      missingTe.push('విజిట్ రకం (Free Trial Pass / Personal Training Demo / Gym Tour)');
+    }
+    if (!demoPendingBooking.fitnessGoal) {
+      missingEn.push('Fitness Goal (Weight Loss, Muscle Gain, General Fitness, or Strength)');
+      missingTe.push('ఫిట్‌నెస్ గోల్ (Weight Loss / Muscle Gain / General Fitness / Strength)');
+    }
+    if (!demoPendingBooking.slot) {
+      missingEn.push('Preferred Date & Time Slot (e.g., Tomorrow 7:00 AM Morning or 6:30 PM Evening)');
+      missingTe.push('సమయం (ఉదా: రేపు ఉదయం 7:00 AM లేదా సాయంత్రం 6:30 PM)');
+    }
 
-    if (missing.length > 0) {
-      const captured = [];
-      if (demoPendingBooking.service) captured.push(demoPendingBooking.service);
-      if (demoPendingBooking.slot) captured.push(demoPendingBooking.slot);
-      if (demoPendingBooking.name) captured.push(demoPendingBooking.name);
+    if (missingEn.length > 0) {
+      const captured = [
+        demoPendingBooking.name,
+        demoPendingBooking.visitType,
+        demoPendingBooking.fitnessGoal,
+        demoPendingBooking.slot
+      ].filter(Boolean);
 
-      const prefix = captured.length > 0
+      const introEn = captured.length > 0
         ? `Got it (${captured.join(' • ')})! `
-        : `Awesome, I'd love to set that up for you at ${gymInfo.gymName}! `;
+        : `Awesome! Let's get your spot locked in at ${gymInfo.gymName}. `;
+
+      const introTe = captured.length > 0
+        ? `సరే (${captured.join(' • ')})! `
+        : `${gymInfo.gymName} లో మీ స్లాట్ బుక్ చేద్దాం! `;
+
+      // Ask cleanly for up to the next 2 missing items so mobile users aren't overwhelmed
+      const askEn = missingEn.slice(0, 2).join(' and ');
+      const askTe = missingTe.slice(0, 2).join(' మరియు ');
 
       return isTe
-        ? `${prefix}మీ బుకింగ్ కన్ఫర్మ్ చేయడానికి దయచేసి ${missing.join(', ')} పంపండి.`
-        : `${prefix}To confirm your spot with ${gymInfo.coachName}, please share ${missing.join(' and ')}.`;
+        ? `${introTe}దయచేసి ${askTe} చెప్పండి.`
+        : `${introEn}Please share ${askEn}.`;
     }
 
     const confirmed = {
       name: demoPendingBooking.name,
       phone: demoPendingBooking.phone,
-      service: demoPendingBooking.service,
+      visitType: demoPendingBooking.visitType,
+      fitnessGoal: demoPendingBooking.fitnessGoal,
       slot: demoPendingBooking.slot
     };
 
-    // Reset pending state
-    demoPendingBooking = { active: false, name: '', phone: '', service: '', slot: '' };
+    demoPendingBooking = {
+      active: false,
+      name: '',
+      phone: '',
+      visitType: '',
+      fitnessGoal: '',
+      slot: ''
+    };
 
-    const msg = isTe
-      ? `సూపర్ ${confirmed.name}! ${confirmed.slot} కి మీ ${confirmed.service} కన్ఫర్మ్ అయింది. ${gymInfo.location} లోని ${gymInfo.gymName} వద్ద మిమ్మల్ని కలవడానికి మేము సిద్ధంగా ఉన్నాము!`
-      : `You're locked in, ${confirmed.name}! Your ${confirmed.service} is confirmed for ${confirmed.slot} at ${gymInfo.gymName} (${gymInfo.location}). Bring workout shoes & water—see you on the floor!`;
+    const replyText = isTe
+      ? `బూమ్ ${confirmed.name}! ${confirmed.slot} కి మీ ${confirmed.visitType} (${confirmed.fitnessGoal}) కన్ఫర్మ్ అయింది. ${gymInfo.location} లోని ${gymInfo.gymName} లో కలుద్దాం!`
+      : `Locked in, ${confirmed.name}! Your ${confirmed.visitType} (${confirmed.fitnessGoal}) is confirmed for ${confirmed.slot} at ${gymInfo.gymName}. Bring workout shoes & water—see you on the floor!`;
 
-    return `${msg}\n[BOOKING_JSON]${JSON.stringify(confirmed)}[/BOOKING_JSON]`;
+    return `${replyText}\n[BOOKING_JSON]${JSON.stringify(confirmed)}[/BOOKING_JSON]`;
   }
 
-  // Informational Q&A responses
-  if (lower.includes('hiit') || lower.includes('zumba') || lower.includes('crossfit') || lower.includes('class')) {
-    return `Yes! We run high-energy Group Classes (HIIT, Zumba & CrossFit conditioning) for ₹2,200/month, led by ${gymInfo.coachName}'s team. Would you like to book a free trial session to try one out?`;
-  }
-
-  if (lower.includes('pt') || lower.includes('personal') || lower.includes('trainer') || lower.includes('weight')) {
-    return isTe
-      ? `${gymInfo.gymName} లో Personal Training (12 సెషన్లు) ₹7,500/నెలకు అందుబాటులో ఉంది. ${gymInfo.coachName} ఆధ్వర్యంలో ఫ్రీ బాడీ అసెస్‌మెంట్ ట్రయల్ బుక్ చేయాలా?`
-      : `Our Personal Training package (12 1-on-1 sessions + custom nutrition plan) is ₹7,500/month with ${gymInfo.coachName}'s certified team. Want me to book a free fitness assessment for you?`;
-  }
-
-  if (lower.includes('timing') || lower.includes('hour') || lower.includes('open') || lower.includes('fee') || lower.includes('plan') || lower.includes('cost') || lower.includes('price') || lower.includes('ఎంత')) {
-    const trialLine = Number(gymInfo.trialFee) === 0 ? 'Free 1-Day Trial (₹0)' : `Day Pass ₹${gymInfo.trialFee}`;
-    return isTe
-      ? `${gymInfo.gymName} సమయాలు: ${gymInfo.timings}. మెంబర్‌షిప్ ప్లాన్స్: Monthly ₹1,800, Quarterly ₹4,800, Personal Training ₹7,500/నెల (${trialLine}). ట్రయల్ బుక్ చేయాలంటే మీ పేరు మరియు ఫోన్ నంబర్ చెప్పండి!`
-      : `We're open ${gymInfo.timings} at ${gymInfo.location}. Plans start at ₹1,800/month (Quarterly ₹4,800, Annual ₹14,999, PT ₹7,500/mo) plus a ${trialLine}. Want to book a visit?`;
-  }
-
-  if (lower.includes('where') || lower.includes('location') || lower.includes('address')) {
-    return `We're located at ${gymInfo.location}, open ${gymInfo.timings}. Drop by anytime or share your name, phone, and preferred time to reserve a free gym tour!`;
-  }
-
-  return `Welcome to ${gymInfo.gymName}! I can share our timings (${gymInfo.timings}), membership plans, PT/group class pricing, or book your free trial in seconds. What would you like to know?`;
+  return isTe
+    ? `${gymInfo.gymName} కు స్వాగతం! మెంబర్‌షిప్ ప్లాన్స్ (₹1,500/నెల నుండి), పర్సనల్ ట్రైనర్, జిమ్ సమయాలు లేదా ఫ్రీ ట్రయల్ బుకింగ్ కోసం కింది బటన్లను ట్యాప్ చేయండి.`
+    : `Welcome to ${gymInfo.gymName}! Tap any quick action below to check Membership Plans (from ₹1,500/mo), Gym Timings & Facilities, Personal Training Intro, or Book a Free Trial.`;
 }
 
 // =============================================================================
-// 3. BOOKING PARSING & ESTIMATED PIPELINE VALUE
+// 3. BOOKING PARSING
 // =============================================================================
-function estimatePlanValue(serviceName) {
-  const s = (serviceName || '').toLowerCase();
-  if (s.includes('annual') || s.includes('12 month') || s.includes('year')) return 14999;
-  if (s.includes('quarter') || s.includes('3 month')) return 4800;
-  if (s.includes('personal') || /\bpt\b/.test(s) || s.includes('trainer')) return 7500;
-  if (s.includes('hiit') || s.includes('zumba') || s.includes('crossfit') || s.includes('group')) return 2200;
-  if (s.includes('month')) return 1800;
-  if (s.includes('day pass') || s.includes('guest')) return 250;
-  // A Free Trial converts toward a standard monthly membership pipeline value
-  if (s.includes('trial') || s.includes('tour') || s.includes('assessment')) {
-    return Number(gymInfo.trialFee) > 0 ? Number(gymInfo.trialFee) : 1800;
-  }
-  return 1800;
-}
-
 function extractBookingFromReply(rawText) {
   const regex = /\[BOOKING_JSON\]([\s\S]*?)\[\/BOOKING_JSON\]/;
   const match = rawText.match(regex);
@@ -393,7 +471,7 @@ function extractBookingFromReply(rawText) {
   if (match && match[1]) {
     try {
       const parsed = JSON.parse(match[1].trim());
-      if (parsed.name && parsed.phone && parsed.service && parsed.slot) {
+      if (parsed.name && parsed.phone && parsed.visitType && parsed.fitnessGoal && parsed.slot) {
         bookingData = parsed;
       }
     } catch {
@@ -417,7 +495,7 @@ function showToast(title, subtitle, variant = 'success') {
   const toast = document.createElement('div');
   const iconBg = variant === 'error'
     ? 'bg-rose-500/20 text-rose-400'
-    : 'bg-emerald-500/20 text-emerald-400';
+    : 'bg-lime-400/20 text-lime-400';
 
   toast.className = 'pointer-events-auto bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-start gap-3 transition-all duration-300 transform translate-y-0 opacity-100';
   toast.innerHTML = `
@@ -445,14 +523,61 @@ function renderAIModeBadge() {
   const hasKey = Boolean(aiConfig.apiKey && aiConfig.apiKey.trim());
 
   if (hasKey) {
-    badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border transition cursor-pointer bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100';
-    dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+    badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border transition cursor-pointer bg-lime-400/15 text-lime-300 border-lime-400/40 hover:bg-lime-400/25';
+    dot.className = 'w-2 h-2 rounded-full bg-lime-400 animate-pulse';
     label.textContent = `Gemini Live (${aiConfig.model || 'gemini-2.5-flash'})`;
   } else {
-    badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border transition cursor-pointer bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100';
-    dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+    badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border transition cursor-pointer bg-orange-500/15 text-orange-300 border-orange-500/40 hover:bg-orange-500/25';
+    dot.className = 'w-2 h-2 rounded-full bg-orange-400';
     label.textContent = 'Smart Demo Mode';
   }
+}
+
+function renderLanguageUI() {
+  const t = UI_TEXT[currentLang];
+  document.getElementById('chat-status-text').textContent = t.status;
+  document.getElementById('quick-prompts-label').textContent = t.quickLabel;
+  document.getElementById('chat-input').placeholder = t.placeholder;
+
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    const active = btn.dataset.lang === currentLang;
+    btn.className = active
+      ? 'lang-btn px-2.5 py-1 text-[11px] font-bold rounded-lg transition cursor-pointer bg-lime-400 text-slate-950'
+      : 'lang-btn px-2.5 py-1 text-[11px] font-bold rounded-lg transition cursor-pointer text-slate-300 hover:text-white';
+  });
+
+  const container = document.getElementById('quick-prompts');
+  container.innerHTML = '';
+
+  // Contextual helper options if demo booking is mid-flow (while keeping main chips available)
+  if (demoPendingBooking.active && !aiConfig.apiKey.trim()) {
+    let helpers = [];
+    if (!demoPendingBooking.visitType) {
+      helpers = ['Free Trial Pass', 'Personal Training Demo', 'Gym Tour & Membership'];
+    } else if (!demoPendingBooking.fitnessGoal) {
+      helpers = ['Weight Loss', 'Muscle Gain', 'General Fitness', 'Strength'];
+    } else if (!demoPendingBooking.slot) {
+      helpers = ['Tomorrow 7:00 AM (Morning)', 'Tomorrow 6:30 PM (Evening)'];
+    }
+
+    helpers.forEach(label => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'quick-chip text-xs bg-orange-500/20 hover:bg-orange-500/30 text-orange-200 border border-orange-500/50 px-2.5 py-1.5 rounded-xl transition cursor-pointer font-semibold';
+      chip.textContent = label;
+      chip.addEventListener('click', () => handleUserMessage(label));
+      container.appendChild(chip);
+    });
+  }
+
+  QUICK_REPLIES[currentLang].forEach(label => {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'quick-chip text-xs bg-slate-800 hover:bg-slate-700 text-lime-300 border border-slate-700 px-2.5 py-1.5 rounded-xl transition cursor-pointer font-semibold';
+    chip.textContent = label;
+    chip.addEventListener('click', () => handleUserMessage(label));
+    container.appendChild(chip);
+  });
 }
 
 function renderGymHeaders() {
@@ -461,11 +586,11 @@ function renderGymHeaders() {
     .filter(Boolean)
     .slice(0, 2)
     .map(w => w[0].toUpperCase())
-    .join('') || 'IP';
+    .join('') || 'IC';
 
   const feeNum = Number(gymInfo.trialFee);
   const feeText = Number.isFinite(feeNum) && feeNum === 0
-    ? '₹0 (Free Trial)'
+    ? '₹0 (1-Day Free Trial)'
     : `₹${(Number.isFinite(feeNum) ? feeNum : 0).toLocaleString('en-IN')}`;
 
   document.getElementById('nav-gym-name').textContent = gymInfo.gymName;
@@ -488,32 +613,33 @@ function renderChat() {
 
     const bubble = document.createElement('div');
     bubble.className = isUser
-      ? 'max-w-[85%] bg-emerald-600 text-white rounded-2xl rounded-br-sm px-3.5 py-2.5 text-sm shadow-sm leading-relaxed whitespace-pre-wrap'
-      : 'max-w-[88%] bg-white text-slate-800 border border-slate-200/90 rounded-2xl rounded-bl-sm px-3.5 py-2.5 text-sm shadow-sm leading-relaxed whitespace-pre-wrap';
+      ? 'max-w-[85%] bg-lime-400 text-slate-950 font-medium rounded-2xl rounded-br-sm px-3.5 py-2.5 text-sm shadow-sm leading-relaxed whitespace-pre-wrap'
+      : 'max-w-[88%] bg-slate-800 text-slate-100 border border-slate-700 rounded-2xl rounded-bl-sm px-3.5 py-2.5 text-sm shadow-sm leading-relaxed whitespace-pre-wrap';
 
     bubble.textContent = msg.text;
     wrapper.appendChild(bubble);
 
     if (msg.bookingCard) {
       const card = document.createElement('div');
-      card.className = 'mt-2 max-w-[88%] w-full bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 shadow-sm';
+      card.className = 'mt-2 max-w-[90%] w-full bg-slate-900 border border-lime-400/50 rounded-2xl p-3.5 shadow-md';
       card.innerHTML = `
-        <div class="flex items-center justify-between gap-2 mb-2">
-          <div class="flex items-center gap-2 text-emerald-900 font-bold text-xs">
-            <span class="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+          <div class="flex items-center gap-2 text-lime-300 font-bold text-xs">
+            <span class="w-5 h-5 rounded-full bg-lime-400 text-slate-950 flex items-center justify-center shrink-0">
               <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
               </svg>
             </span>
-            Pass / Session Confirmed
+            Booking Confirmed
           </div>
-          <span class="text-[10px] font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">Synced</span>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-orange-300 bg-orange-500/20 border border-orange-500/40 px-2 py-0.5 rounded-full">Synced to Owner</span>
         </div>
-        <div class="grid grid-cols-2 gap-y-2 gap-x-3 text-xs text-slate-700">
-          <div><span class="text-slate-400 block text-[10px]">Member</span><span class="font-semibold">${escapeHTML(msg.bookingCard.name)}</span></div>
-          <div><span class="text-slate-400 block text-[10px]">Phone</span><span class="font-semibold font-mono">${escapeHTML(msg.bookingCard.phone)}</span></div>
-          <div><span class="text-slate-400 block text-[10px]">Program</span><span class="font-semibold">${escapeHTML(msg.bookingCard.service)}</span></div>
-          <div><span class="text-slate-400 block text-[10px]">Slot</span><span class="font-semibold text-emerald-700">${escapeHTML(msg.bookingCard.slot)}</span></div>
+        <div class="grid grid-cols-2 gap-y-2 gap-x-3 text-xs text-slate-200">
+          <div><span class="text-slate-400 block text-[10px]">Full Name</span><span class="font-semibold text-white">${escapeHTML(msg.bookingCard.name)}</span></div>
+          <div><span class="text-slate-400 block text-[10px]">Phone</span><span class="font-semibold font-mono text-white">${escapeHTML(msg.bookingCard.phone)}</span></div>
+          <div><span class="text-slate-400 block text-[10px]">Visit Type</span><span class="font-semibold text-lime-300">${escapeHTML(msg.bookingCard.visitType)}</span></div>
+          <div><span class="text-slate-400 block text-[10px]">Fitness Goal</span><span class="font-semibold text-orange-300">${escapeHTML(msg.bookingCard.fitnessGoal)}</span></div>
+          <div class="col-span-2"><span class="text-slate-400 block text-[10px]">Date &amp; Time Slot</span><span class="font-bold text-white">${escapeHTML(msg.bookingCard.slot)}</span></div>
         </div>
       `;
       wrapper.appendChild(card);
@@ -531,10 +657,10 @@ function renderChat() {
     const typingWrapper = document.createElement('div');
     typingWrapper.className = 'flex items-start';
     typingWrapper.innerHTML = `
-      <div class="bg-white border border-slate-200 rounded-2xl rounded-bl-sm px-4 py-3 shadow-sm flex items-center gap-1.5">
-        <span class="w-2 h-2 bg-emerald-500 rounded-full typing-dot"></span>
-        <span class="w-2 h-2 bg-emerald-500 rounded-full typing-dot"></span>
-        <span class="w-2 h-2 bg-emerald-500 rounded-full typing-dot"></span>
+      <div class="bg-slate-800 border border-slate-700 rounded-2xl rounded-bl-sm px-4 py-3 shadow-sm flex items-center gap-1.5">
+        <span class="w-2 h-2 bg-lime-400 rounded-full typing-dot"></span>
+        <span class="w-2 h-2 bg-lime-400 rounded-full typing-dot"></span>
+        <span class="w-2 h-2 bg-lime-400 rounded-full typing-dot"></span>
       </div>
     `;
     container.appendChild(typingWrapper);
@@ -543,57 +669,37 @@ function renderChat() {
   container.scrollTop = container.scrollHeight;
 }
 
-function getStatusStyles(status) {
-  if (status === 'Checked-In') {
-    return {
-      cls: 'bg-teal-50 text-teal-700 border-teal-200 hover:bg-teal-100',
-      label: '✓ Checked-In'
-    };
-  }
-  if (status === 'Cancelled') {
-    return {
-      cls: 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100',
-      label: '✕ Cancelled'
-    };
-  }
-  return {
-    cls: 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100',
-    label: '● Confirmed'
-  };
-}
-
-function getFilteredBookings() {
+function getFilteredLeads() {
   const q = searchQuery.trim().toLowerCase();
-  return bookings.filter(bk => {
-    const matchesStatus = activeStatusFilter === 'All' || bk.status === activeStatusFilter;
+  return leads.filter(lead => {
+    const matchesStatus = activeStatusFilter === 'All' || lead.status === activeStatusFilter;
     const matchesSearch = !q ||
-      bk.name.toLowerCase().includes(q) ||
-      bk.phone.toLowerCase().includes(q) ||
-      bk.service.toLowerCase().includes(q) ||
-      bk.slot.toLowerCase().includes(q);
+      lead.name.toLowerCase().includes(q) ||
+      lead.phone.toLowerCase().includes(q) ||
+      lead.visitType.toLowerCase().includes(q) ||
+      lead.fitnessGoal.toLowerCase().includes(q) ||
+      lead.slot.toLowerCase().includes(q);
     return matchesStatus && matchesSearch;
   });
 }
 
 function renderDashboard() {
-  const total = bookings.length;
-  const afterHours = bookings.filter(b => b.afterHours).length;
-  const checkedIn = bookings.filter(b => b.status === 'Checked-In').length;
-  const totalValue = bookings
-    .filter(b => b.status !== 'Cancelled')
-    .reduce((sum, b) => sum + (Number(b.estValue) || 0), 0);
+  const totalLeads = leads.length;
+  const freeTrials = leads.filter(l => l.visitType.toLowerCase().includes('trial')).length;
+  const ptInquiries = leads.filter(l => l.visitType.toLowerCase().includes('personal') || l.visitType.toLowerCase().includes('pt')).length;
+  const confirmedVisits = leads.filter(l => l.status === 'Confirmed').length;
 
-  document.getElementById('kpi-total').textContent = total;
-  document.getElementById('kpi-after-hours').textContent = afterHours;
-  document.getElementById('kpi-checked-in').textContent = checkedIn;
-  document.getElementById('kpi-value').textContent = `₹${totalValue.toLocaleString('en-IN')}`;
-  document.getElementById('mobile-booking-badge').textContent = total;
+  document.getElementById('kpi-total-leads').textContent = totalLeads;
+  document.getElementById('kpi-free-trials').textContent = freeTrials;
+  document.getElementById('kpi-pt-inquiries').textContent = ptInquiries;
+  document.getElementById('kpi-confirmed-visits').textContent = confirmedVisits;
+  document.getElementById('mobile-booking-badge').textContent = totalLeads;
 
-  const filtered = getFilteredBookings();
+  const filtered = getFilteredLeads();
   document.getElementById('bookings-count-label').textContent =
-    filtered.length === total
-      ? `${total} Booking${total === 1 ? '' : 's'}`
-      : `${filtered.length} of ${total}`;
+    filtered.length === totalLeads
+      ? `${totalLeads} Lead${totalLeads === 1 ? '' : 's'}`
+      : `${filtered.length} of ${totalLeads}`;
 
   const listEl = document.getElementById('bookings-list');
   listEl.innerHTML = '';
@@ -601,55 +707,67 @@ function renderDashboard() {
   if (filtered.length === 0) {
     listEl.innerHTML = `
       <div class="p-8 text-center text-slate-400 text-sm">
-        ${total === 0
-          ? 'No bookings yet. Try booking a free trial in the Member Chat!'
-          : 'No bookings match the current filter or search.'}
+        ${totalLeads === 0
+          ? 'No leads yet. Try booking a Free Trial Pass in the AI Reception chat!'
+          : 'No leads match the current filter or search.'}
       </div>
     `;
     return;
   }
 
-  filtered.forEach(bk => {
-    const st = getStatusStyles(bk.status);
+  const statuses = ['New', 'Confirmed', 'Joined'];
+
+  filtered.forEach(lead => {
     const row = document.createElement('div');
-    row.className = `p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition ${bk.isNew ? 'bg-emerald-50/70' : 'hover:bg-slate-50'}`;
+    row.className = `p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition ${lead.isNew ? 'bg-lime-400/5' : 'hover:bg-slate-800/40'}`;
+
+    const statusControlsHTML = statuses.map(statusName => {
+      const active = lead.status === statusName;
+      let cls = 'bg-slate-800 text-slate-400 border-slate-700 hover:text-white';
+      if (active && statusName === 'New') cls = 'bg-orange-500 text-white border-orange-400';
+      if (active && statusName === 'Confirmed') cls = 'bg-lime-400 text-slate-950 border-lime-300';
+      if (active && statusName === 'Joined') cls = 'bg-emerald-500 text-slate-950 border-emerald-400';
+
+      return `
+        <button
+          type="button"
+          data-action="set-status"
+          data-status="${statusName}"
+          data-id="${escapeHTML(lead.id)}"
+          class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${cls}"
+        >${statusName}</button>
+      `;
+    }).join('');
 
     row.innerHTML = `
-      <div class="min-w-0 space-y-1">
+      <div class="min-w-0 space-y-1.5">
         <div class="flex items-center flex-wrap gap-2">
-          <span class="font-bold text-sm text-slate-900">${escapeHTML(bk.name)}</span>
-          ${bk.isNew ? '<span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide rounded-full bg-emerald-600 text-white animate-pulse">Just booked</span>' : ''}
-          <span class="px-2 py-0.5 text-[10px] font-semibold rounded-md bg-slate-100 text-slate-600">${escapeHTML(bk.source || 'AI Concierge')}</span>
-          ${bk.afterHours ? '<span class="px-2 py-0.5 text-[10px] font-semibold rounded-md bg-indigo-50 text-indigo-700">After-Hours</span>' : ''}
+          <span class="font-bold text-sm text-white">${escapeHTML(lead.name)}</span>
+          ${lead.isNew ? '<span class="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide rounded-full bg-lime-400 text-slate-950 animate-pulse">Just booked</span>' : ''}
+          <span class="px-2 py-0.5 text-[10px] font-semibold rounded-md bg-slate-800 text-slate-300 border border-slate-700">${escapeHTML(lead.source || 'AI Reception')}</span>
         </div>
-        <div class="flex items-center flex-wrap gap-x-2.5 gap-y-1 text-xs text-slate-600">
-          <span class="font-semibold text-emerald-700">${escapeHTML(bk.service)}</span>
-          <span>•</span>
-          <span>${escapeHTML(bk.slot)}</span>
-          <span>•</span>
-          <span class="font-mono text-slate-500">${escapeHTML(bk.phone)}</span>
-          <span>•</span>
-          <span class="font-semibold text-slate-700">₹${Number(bk.estValue || 0).toLocaleString('en-IN')}</span>
+        <div class="flex items-center flex-wrap gap-x-2.5 gap-y-1 text-xs text-slate-300">
+          <span class="font-semibold text-lime-300">${escapeHTML(lead.visitType)}</span>
+          <span class="text-slate-600">•</span>
+          <span class="font-semibold text-orange-300">${escapeHTML(lead.fitnessGoal)}</span>
+          <span class="text-slate-600">•</span>
+          <span class="text-slate-200">${escapeHTML(lead.slot)}</span>
+          <span class="text-slate-600">•</span>
+          <span class="font-mono text-slate-400">${escapeHTML(lead.phone)}</span>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+        <div class="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800" role="group" aria-label="Lead status">
+          ${statusControlsHTML}
+        </div>
         <button
           type="button"
-          data-action="cycle-status"
-          data-id="${escapeHTML(bk.id)}"
-          class="px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer border ${st.cls}"
-          title="Click to cycle status (Confirmed → Checked-In → Cancelled)"
-        >
-          ${st.label}
-        </button>
-        <button
-          type="button"
-          data-action="delete-booking"
-          data-id="${escapeHTML(bk.id)}"
-          class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer"
-          title="Delete booking"
-          aria-label="Delete booking"
+          data-action="delete-lead"
+          data-id="${escapeHTML(lead.id)}"
+          class="p-2 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-xl transition cursor-pointer"
+          title="Delete lead"
+          aria-label="Delete lead"
         >
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
@@ -687,41 +805,41 @@ async function handleUserMessage(text) {
 
     const aiMsg = {
       role: 'model',
-      text: cleanText || 'Your gym pass is confirmed!',
+      text: cleanText || 'Your booking at IronCore Fitness is confirmed!',
       timestamp: formatTimeNow(),
       bookingCard: bookingData || null
     };
     chatHistory.push(aiMsg);
 
     if (bookingData) {
-      bookings.forEach(b => { b.isNew = false; });
+      leads.forEach(l => { l.isNew = false; });
 
-      const newBooking = {
-        id: 'bk-' + Date.now(),
+      const newLead = {
+        id: 'lead-' + Date.now(),
         name: bookingData.name,
         phone: bookingData.phone,
-        service: bookingData.service,
+        visitType: bookingData.visitType,
+        fitnessGoal: bookingData.fitnessGoal,
         slot: bookingData.slot,
-        source: useGemini ? 'Gemini AI' : 'AI Concierge',
-        status: 'Confirmed',
-        estValue: estimatePlanValue(bookingData.service),
-        afterHours: isCurrentlyAfterHours(),
+        source: useGemini ? 'Gemini AI' : 'AI Reception',
+        status: 'New',
         isNew: true
       };
-      bookings.unshift(newBooking);
+      leads.unshift(newLead);
       renderDashboard();
-      showToast('New Trial / Session Booked!', `${newBooking.name} • ${newBooking.slot}`);
+      showToast('New Lead Captured!', `${newLead.name} • ${newLead.visitType}`);
     }
   } catch (err) {
     chatHistory.push({
       role: 'model',
-      text: `Could not reach Gemini API (${err.message}). Check your API key in Customize Gym, or clear the key to use Smart Demo Mode.`,
+      text: `Could not reach Gemini API (${err.message}). Check your API key in Customize Studio, or clear it to use Smart Demo Mode.`,
       timestamp: formatTimeNow()
     });
     showToast('AI Connection Error', err.message, 'error');
   } finally {
     isWaitingForAI = false;
     saveState();
+    renderLanguageUI();
     renderChat();
   }
 }
@@ -734,26 +852,25 @@ function escapeCSVField(value) {
   return str;
 }
 
-function exportBookingsCSV() {
-  const rows = getFilteredBookings();
+function exportLeadsCSV() {
+  const rows = getFilteredLeads();
   if (rows.length === 0) {
-    showToast('Nothing to Export', 'No bookings match the current view.', 'error');
+    showToast('Nothing to Export', 'No leads match the current view.', 'error');
     return;
   }
 
-  const headers = ['ID', 'Name', 'Phone', 'Program', 'Slot', 'Status', 'Source', 'AfterHours', 'EstValueINR'];
+  const headers = ['ID', 'Name', 'Phone', 'VisitType', 'FitnessGoal', 'DateAndTimeSlot', 'Status', 'Source'];
   const csvLines = [
     headers.join(','),
-    ...rows.map(b => [
-      b.id,
-      b.name,
-      b.phone,
-      b.service,
-      b.slot,
-      b.status,
-      b.source,
-      b.afterHours ? 'Yes' : 'No',
-      b.estValue
+    ...rows.map(l => [
+      l.id,
+      l.name,
+      l.phone,
+      l.visitType,
+      l.fitnessGoal,
+      l.slot,
+      l.status,
+      l.source
     ].map(escapeCSVField).join(','))
   ];
 
@@ -761,16 +878,16 @@ function exportBookingsCSV() {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `gym-bookings-${new Date().toISOString().slice(0, 10)}.csv`;
+  link.download = `ironcore-leads-${new Date().toISOString().slice(0, 10)}.csv`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
-  showToast('CSV Exported', `Downloaded ${rows.length} booking${rows.length === 1 ? '' : 's'}.`);
+  showToast('CSV Exported', `Downloaded ${rows.length} lead${rows.length === 1 ? '' : 's'}.`);
 }
 
 // =============================================================================
-// 6. CUSTOMIZE GYM FORM (Shared between Mobile Tab & Desktop Modal)
+// 6. CUSTOMIZE STUDIO FORM (Shared between Mobile Tab & Desktop Modal)
 // =============================================================================
 function mountCustomizeForm(targetElement, isMobile = false) {
   const template = document.getElementById('customize-form-template');
@@ -783,6 +900,7 @@ function mountCustomizeForm(targetElement, isMobile = false) {
   form.elements.location.value = gymInfo.location;
   form.elements.trialFee.value = gymInfo.trialFee;
   form.elements.timings.value = gymInfo.timings;
+  form.elements.facilities.value = gymInfo.facilities;
   form.elements.plansText.value = gymInfo.plansText;
   form.elements.geminiApiKey.value = aiConfig.apiKey || '';
   form.elements.geminiModel.value = aiConfig.model || 'gemini-2.5-flash';
@@ -796,6 +914,7 @@ function mountCustomizeForm(targetElement, isMobile = false) {
       location: form.elements.location.value.trim() || DEFAULT_GYM.location,
       trialFee: Number.isFinite(parsedFee) && parsedFee >= 0 ? parsedFee : 0,
       timings: form.elements.timings.value.trim() || DEFAULT_GYM.timings,
+      facilities: form.elements.facilities.value.trim() || DEFAULT_GYM.facilities,
       plansText: form.elements.plansText.value.trim() || DEFAULT_GYM.plansText
     };
     aiConfig = {
@@ -805,12 +924,13 @@ function mountCustomizeForm(targetElement, isMobile = false) {
 
     saveState();
     renderGymHeaders();
+    renderLanguageUI();
     closeDesktopModal();
     if (isMobile) {
       switchMobileTab('chat');
     }
     showToast(
-      'Gym & AI Settings Updated',
+      'Studio Settings Updated',
       aiConfig.apiKey ? `Live Gemini (${aiConfig.model}) enabled.` : 'Running in Smart Demo Mode.'
     );
   });
@@ -827,9 +947,24 @@ document.getElementById('chat-form').addEventListener('submit', (e) => {
   handleUserMessage(val);
 });
 
-document.querySelectorAll('.quick-chip').forEach(chip => {
-  chip.addEventListener('click', () => {
-    handleUserMessage(chip.textContent.trim());
+document.querySelectorAll('.lang-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const nextLang = btn.dataset.lang;
+    if (nextLang === currentLang) return;
+    currentLang = nextLang;
+
+    // If only the initial welcome message exists, translate it live
+    if (chatHistory.length === 1 && chatHistory[0].isWelcome) {
+      chatHistory = [getInitialWelcomeMessage(gymInfo, currentLang)];
+    }
+
+    saveState();
+    renderLanguageUI();
+    renderChat();
+    showToast(
+      currentLang === 'te' ? 'భాష మార్చబడింది: తెలుగు' : 'Language Switched: English',
+      currentLang === 'te' ? 'AI రిసెప్షన్ ఇప్పుడు తెలుగులో సహాయం చేస్తుంది.' : 'AI Reception is now set to English.'
+    );
   });
 });
 
@@ -839,21 +974,21 @@ document.getElementById('bookings-list').addEventListener('click', (e) => {
   const id = btn.dataset.id;
   const action = btn.dataset.action;
 
-  if (action === 'cycle-status') {
-    const bk = bookings.find(b => b.id === id);
-    if (bk) {
-      const order = ['Confirmed', 'Checked-In', 'Cancelled'];
-      const nextIndex = (order.indexOf(bk.status) + 1) % order.length;
-      bk.status = order[nextIndex];
-      bk.isNew = false;
+  if (action === 'set-status') {
+    const lead = leads.find(l => l.id === id);
+    const nextStatus = btn.dataset.status;
+    if (lead && nextStatus) {
+      lead.status = nextStatus;
+      lead.isNew = false;
       saveState();
       renderDashboard();
+      showToast('Lead Status Updated', `${lead.name} → ${nextStatus}`);
     }
-  } else if (action === 'delete-booking') {
-    bookings = bookings.filter(b => b.id !== id);
+  } else if (action === 'delete-lead') {
+    leads = leads.filter(l => l.id !== id);
     saveState();
     renderDashboard();
-    showToast('Booking Removed', 'Dashboard updated.');
+    showToast('Lead Removed', 'Owner dashboard updated.');
   }
 });
 
@@ -870,14 +1005,14 @@ document.getElementById('booking-filters').addEventListener('click', (e) => {
   document.querySelectorAll('.filter-pill').forEach(btn => {
     const isActive = btn.dataset.filter === activeStatusFilter;
     btn.className = isActive
-      ? 'filter-pill px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-slate-900 text-white'
-      : 'filter-pill px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-white text-slate-600 border border-slate-200 hover:bg-slate-100';
+      ? 'filter-pill px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer bg-lime-400 text-slate-950'
+      : 'filter-pill px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700';
   });
 
   renderDashboard();
 });
 
-document.getElementById('export-csv-btn').addEventListener('click', exportBookingsCSV);
+document.getElementById('export-csv-btn').addEventListener('click', exportLeadsCSV);
 
 // Mobile Tab Switcher
 const mobileTabs = document.querySelectorAll('.mobile-tab-btn');
@@ -888,10 +1023,10 @@ const panelCustomize = document.getElementById('panel-customize');
 function switchMobileTab(target) {
   mobileTabs.forEach(t => {
     const active = t.dataset.tab === target;
-    t.classList.toggle('bg-white', active);
-    t.classList.toggle('text-emerald-700', active);
+    t.classList.toggle('bg-lime-400', active);
+    t.classList.toggle('text-slate-950', active);
     t.classList.toggle('shadow-sm', active);
-    t.classList.toggle('text-slate-600', !active);
+    t.classList.toggle('text-slate-300', !active);
   });
 
   panelChat.classList.toggle('hidden', target !== 'chat');
@@ -940,21 +1075,29 @@ document.addEventListener('keydown', (e) => {
 // Reset Demo button
 document.getElementById('reset-demo-btn').addEventListener('click', () => {
   gymInfo = JSON.parse(JSON.stringify(DEFAULT_GYM));
-  bookings = JSON.parse(JSON.stringify(DEFAULT_BOOKINGS));
-  chatHistory = [getInitialWelcomeMessage(gymInfo)];
-  demoPendingBooking = { active: false, name: '', phone: '', service: '', slot: '' };
+  leads = JSON.parse(JSON.stringify(DEFAULT_LEADS));
+  chatHistory = [getInitialWelcomeMessage(gymInfo, currentLang)];
+  demoPendingBooking = {
+    active: false,
+    name: '',
+    phone: '',
+    visitType: '',
+    fitnessGoal: '',
+    slot: ''
+  };
   activeStatusFilter = 'All';
   searchQuery = '';
   document.getElementById('booking-search').value = '';
   document.querySelectorAll('.filter-pill').forEach(btn => {
     const isAll = btn.dataset.filter === 'All';
     btn.className = isAll
-      ? 'filter-pill px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-slate-900 text-white'
-      : 'filter-pill px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-white text-slate-600 border border-slate-200 hover:bg-slate-100';
+      ? 'filter-pill px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer bg-lime-400 text-slate-950'
+      : 'filter-pill px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700';
   });
 
   saveState();
   renderGymHeaders();
+  renderLanguageUI();
   renderChat();
   renderDashboard();
   showToast('Demo Reset', `Restored default ${DEFAULT_GYM.gymName} data.`);
@@ -964,5 +1107,6 @@ document.getElementById('reset-demo-btn').addEventListener('click', () => {
 // 8. INITIALIZE APP
 // =============================================================================
 renderGymHeaders();
+renderLanguageUI();
 renderChat();
 renderDashboard();

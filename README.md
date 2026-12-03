@@ -1,24 +1,28 @@
-# IronPulse Fitness — 24/7 AI Gym Receptionist & Booking Assistant
+# IronCore Fitness — 24/7 AI Gym Reception & Booking Assistant
 
-An interactive, mobile-responsive **AI Gym Concierge & Owner Dashboard** built with HTML5, Tailwind CSS, and vanilla JavaScript. Designed for fitness studios and gyms to answer membership inquiries 24/7 (in English, Telugu, and Tenglish), qualify leads, and automatically capture trial passes, personal training assessments, and class bookings.
+A sleek, mobile-first **24/7 AI Gym Receptionist & Owner Leads Dashboard** built for **IronCore Fitness** with HTML5, Tailwind CSS, and vanilla JavaScript. Fully compatible with **GitHub Pages** and zero-backend demos via `localStorage`.
 
 ---
 
-## Features
+## Key Features
 
-- **24/7 AI Gym Concierge Chat**
-  - Answers questions about gym timings, membership tiers, personal training, and group classes (HIIT, Zumba, CrossFit).
-  - Supports **English, Telugu (`తెలుగు`), and Romanized Telugu (Tenglish)**.
-  - Collects the 4 required booking fields (**Name, 10-digit Phone, Program/Pass Type, Preferred Slot**) and renders an instant **Pass / Session Confirmed** card.
-- **Dual AI Mode (Works Out of the Box)**
-  - **Smart Demo Mode (Default):** Built-in conversational booking engine so anyone can test the full booking flow immediately without an API key.
-  - **Live Gemini AI Mode:** Paste your Google Gemini API key in **Customize Gym** to connect directly to `gemini-2.5-flash`, `gemini-3-flash-preview`, or `gemini-2.0-flash` with exponential backoff retries.
-- **Real-Time Gym Owner Dashboard**
-  - **Live KPIs:** Total Bookings, After-Hours Leads, Checked-In Count, and Estimated Monthly Pipeline Value (`₹`).
-  - **Lead Management:** Search by member/phone/program, filter by status (`All`, `Confirmed`, `Checked-In`, `Cancelled`), cycle check-in status, delete entries, and **Export CSV**.
-  - **Browser Persistence:** Automatically saves gym profile, bookings, and chat history in `localStorage`.
-- **White-Label Live Customizer**
-  - Customize Gym Name, Head Coach, Location, Day Pass/Trial Fee (supports `₹0` free trials), Timings, and Plans/Pricing in real time.
+- **High-Contrast Athletic Theme**
+  - Dark slate/charcoal surfaces with crisp white typography and energetic **neon lime** & **vibrant orange** accents.
+  - Mobile-first segmented tabs (`AI Reception`, `Owner Leads`, `Customize`) and responsive desktop split-screen layout.
+- **Bilingual AI Gym Receptionist (`EN` & `తెలుగు`)**
+  - Built-in **EN / తెలుగు language switcher** that translates greetings, quick-reply chips, FAQs, and booking prompts.
+  - Gym-specific quick actions:
+    - **Book a Free Trial**
+    - **Personal Training Intro**
+    - **Membership Plans & Pricing** (`Monthly ₹1,500`, `Quarterly ₹4,000`, `Half-Yearly ₹7,500`, `Annual ₹12,000`, plus Personal Training add-ons)
+    - **Gym Timings & Facilities** (`5:30 AM – 10:00 PM` Mon–Sat, `7:00 AM – 2:00 PM` Sun; Strength & Free Weights, Cardio Zone, CrossFit/Functional Area, Certified Trainers, Lockers & Shower)
+  - Automated 5-field booking flow collecting **Full Name**, **Phone Number**, **Visit Type** (`Free Trial Pass` / `Personal Training Demo` / `Gym Tour & Membership`), **Fitness Goal** (`Weight Loss` / `Muscle Gain` / `General Fitness` / `Strength`), and **Preferred Date & Time Slot** (Morning / Evening), rendering a live **Booking Confirmed** card in chat.
+- **Dual AI Mode**
+  - **Smart Demo Mode (Default):** Runs locally out of the box with no API key required.
+  - **Gemini Live Mode:** Optional Gemini API key input (stored locally in your browser's `localStorage`) supporting `gemini-2.5-flash`, `gemini-3-flash-preview`, and `gemini-2.0-flash`.
+- **Live Owner Leads Dashboard**
+  - Real-time stat cards: **Total Leads**, **Free Trials Booked**, **PT Inquiries**, and **Confirmed Visits**.
+  - Lead cards showing **Name, Phone, Visit Type, Fitness Goal, Date/Time** with one-tap **`New` / `Confirmed` / `Joined`** status controls, search, status filters, and **CSV export**.
 
 ---
 
@@ -26,30 +30,16 @@ An interactive, mobile-responsive **AI Gym Concierge & Owner Dashboard** built w
 
 ```text
 ai-booking-assistant/
-├── index.html   # Main application layout & customize modal template
-├── styles.css   # Custom animations, scrollbars, and chat background styling
-├── app.js       # State management, Gemini API client, Smart Demo engine & dashboard logic
-└── README.md    # Project documentation
+├── index.html   # Responsive app shell, bilingual chat UI, owner dashboard & customize modal
+├── styles.css   # Custom scrollbars, typing bounce animation & carbon-dot chat background
+├── app.js       # Bilingual Smart Demo engine, Gemini client, 5-field booking flow & dashboard sync
+└── README.md    # Documentation & GitHub Pages setup
 ```
 
 ---
 
-## Quick Start
+## Quick Start & GitHub Pages
 
-1. Open `index.html` directly in any modern browser, or serve the folder locally:
-   ```bash
-   npx serve .
-   ```
-2. Try the quick prompt chips in **Member Chat** (e.g., *"Book free trial tomorrow 7 AM"*) and watch the **Gym Owner Dashboard** update live.
-3. *(Optional)* Click **Customize Gym** (or the **Smart Demo Mode** badge) to enter your own gym details or paste a Gemini API key from [Google AI Studio](https://aistudio.google.com/).
-
----
-
-## Deploying to GitHub Pages
-
-1. Push `index.html`, `styles.css`, `app.js`, and `README.md` to your `main` branch (remove the old `index.html.html` file if present).
-2. Go to **Repository Settings → Pages**.
-3. Under **Source**, choose **Deploy from a branch** → `main` / `/ (root)` and click **Save**.
-4. Your live demo will be available at `https://<username>.github.io/ai-booking-assistant/`.
-
-> **Security Note:** Never hardcode your Gemini API key into committed source files. Keep it blank in the repo and enter it via the UI (which stores it only in your local browser's `localStorage`) or use a backend proxy for production deployments.
+1. Open `index.html` in any modern browser, or visit your GitHub Pages URL (`https://<username>.github.io/ai-booking-assistant/`).
+2. All relative asset paths (`./styles.css`, `./app.js`) work cleanly on GitHub Pages without a build step.
+3. To host on GitHub Pages: **Repository Settings → Pages → Deploy from a branch → `main` / `/ (root)` → Save**.

@@ -6,7 +6,7 @@ body {
   font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
 }
 
-/* Subtle custom scrollbars */
+/* Dark athletic scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -17,12 +17,12 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #334155;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #475569;
 }
 
 /* Typing indicator bounce animation */
@@ -49,9 +49,9 @@ body {
   animation-delay: -0.16s;
 }
 
-/* Athletic subtle dot-grid chat background */
+/* High-contrast charcoal carbon-dot chat background */
 .chat-bg {
-  background-color: #f4f7f6;
-  background-image: radial-gradient(#d4e2dc 0.85px, transparent 0.85px);
+  background-color: #090e1a;
+  background-image: radial-gradient(#1e293b 1px, transparent 1px);
   background-size: 16px 16px;
 }
